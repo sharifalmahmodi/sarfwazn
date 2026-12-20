@@ -1,0 +1,43 @@
+# Benchmarks: definitions, filters, reproducibility
+
+Data: The World Bank, Remittance Prices Worldwide (CC BY 4.0),
+complete dataset 2011-Q3 2025; this evaluation uses the
+"Dataset (from Q2 2016)" sheet: 180,047 offers after filters,
+368 corridors, 2016Q2-2025Q3. Attribution required; no World Bank
+endorsement is claimed or implied.
+
+Filters (applied identically everywhere): transparent services only
+(World Bank headline methodology); plausibility -2% < total cost <
+40% at both $200 and $500 (removes a small number of corrupted
+margin records, e.g. -67% FX margin); one row per
+corridor/period/firm/pickup-method/payment-instrument keeping the
+cheapest. Arab corridor: source or destination in the 22 Arab
+states. Fee in USD derived as (total% - FX margin%) * amount / 100.
+
+Tie-breaking: many providers advertise a zero fee, so fee-only and
+persistence rankings are mostly ties; reported regret/realised cost
+is the expected value under random tie-breaking among argmin offers,
+never first-row luck.
+
+Backtest: rolling 12-month windows starting 2019Q1, Arab corridors
+with >=3 offers in each of 4 consecutive quarters (1,775 windows);
+need $200/month; monthly sends priced from that quarter's snapshot
+(RPW is quarterly — within-quarter price movement is unobserved and
+this is stated, not smoothed over). SARFWAZN sees the same snapshot
+prices as the monthly-cheapest oracle baseline, so the comparison
+isolates scheduling, not forecasting; the separate persistence
+backtest prices provider choice against next quarter.
+
+Reproduce:
+  pip install openpyxl
+  python3 scripts/fetch_rpw.py --out offers_rpw.csv
+  python3 scripts/evaluate.py --offers offers_rpw.csv --out docs/evaluation.json
+  python3 scripts/load_test.py
+
+Load (local, example snapshot 5,758 offers): ~2,300 plans/s,
+~450 API plan POSTs/s (docs/load.json; machine-dependent).
+
+Known measurement limits: amount curve extrapolated beyond $500;
+liquidity lambda is a parameter, swept; no field pilot; RPW
+corridor set is policy-selected and Yemen coverage is thin
+(Saudi/UAE/US sources only in recent quarters).

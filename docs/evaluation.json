@@ -1,0 +1,273 @@
+{
+  "data": {
+    "offers": 180047,
+    "periods": [
+      "2016_2Q",
+      "2025_3Q"
+    ],
+    "corridors": 368,
+    "source": "The World Bank, Remittance Prices Worldwide (CC BY 4.0), http://remittanceprices.worldbank.org"
+  },
+  "regret_and_amount_curve_arab_2023plus": {
+    "corridor_quarters": 785,
+    "regret500_rank200_pp": 0.1,
+    "share_regret500_above_0p3pp": 0.107,
+    "fee_only_regret_pp": 0.893,
+    "cash_premium_pp": 0.451,
+    "mean_average_pct_200": 5.299,
+    "mean_cheapest_pct": {
+      "200": 2.654,
+      "400": 1.89,
+      "500": 1.712,
+      "600": 1.589,
+      "1000": 1.321
+    }
+  },
+  "split_send_gain_arab_2023plus": {
+    "500": {
+      "corridor_quarters": 785,
+      "mean_gain_pp": 0.0008,
+      "max_gain_pp": 0.1067
+    },
+    "1000": {
+      "corridor_quarters": 785,
+      "mean_gain_pp": 0.0003,
+      "max_gain_pp": 0.0533
+    },
+    "1500": {
+      "corridor_quarters": 785,
+      "mean_gain_pp": 0.0002,
+      "max_gain_pp": 0.0356
+    }
+  },
+  "schedule_backtest_arab_2019plus": {
+    "monthly_cheapest": {
+      "windows": 1775,
+      "mean_pct": 2.638,
+      "median_pct": 2.348
+    },
+    "monthly_fee_only": {
+      "windows": 1775,
+      "mean_pct": 3.576,
+      "median_pct": 2.889
+    },
+    "monthly_corridor_average": {
+      "windows": 1775,
+      "mean_pct": 5.293,
+      "median_pct": 4.684
+    },
+    "monthly_cash_cheapest": {
+      "windows": 1770,
+      "mean_pct": 3.129,
+      "median_pct": 2.764
+    },
+    "sarfwazn_lam0.0": {
+      "windows": 1775,
+      "mean_pct": 1.346,
+      "median_pct": 1.056
+    },
+    "sarfwazn_lam0.002": {
+      "windows": 1775,
+      "mean_pct": 1.506,
+      "median_pct": 1.22
+    },
+    "sarfwazn_lam0.005": {
+      "windows": 1775,
+      "mean_pct": 1.72,
+      "median_pct": 1.458
+    },
+    "sarfwazn_lam0.01": {
+      "windows": 1775,
+      "mean_pct": 2.003,
+      "median_pct": 1.76
+    },
+    "sarfwazn_cash_lam0.005": {
+      "windows": 1770,
+      "mean_pct": 2.111,
+      "median_pct": 1.73
+    },
+    "fixed_batch2": {
+      "windows": 1775,
+      "mean_pct": 2.103,
+      "median_pct": 1.718
+    },
+    "fixed_batch3": {
+      "windows": 1775,
+      "mean_pct": 2.033,
+      "median_pct": 1.648
+    },
+    "batch_size_shares_lam0.005": {
+      "1": 0.388,
+      "2": 0.28,
+      "3": 0.332
+    }
+  },
+  "persistence_forecast_arab_2019plus": {
+    "corridor_quarters": 1933,
+    "oracle": 2.712,
+    "corridor_average": 5.328,
+    "cheapest_last": 3.316,
+    "ewma_forecast": 3.241
+  },
+  "sdg_latest_quarter": {
+    "amount": 200.0,
+    "all": {
+      "corridors": 347,
+      "mean_average_pct": 6.007,
+      "mean_smart_pct": 2.916,
+      "median_smart_pct": 2.267,
+      "share_smart_below_3pct": 0.674,
+      "share_smart_above_5pct": 0.135
+    },
+    "arab": {
+      "corridors": 84,
+      "mean_average_pct": 5.326,
+      "mean_smart_pct": 3.689,
+      "median_smart_pct": 2.792,
+      "share_smart_below_3pct": 0.583,
+      "share_smart_above_5pct": 0.202
+    },
+    "worst_corridors": [
+      {
+        "corridor": "QAT-SDN",
+        "source": "Qatar",
+        "dest": "Sudan",
+        "period": "2025_3Q",
+        "n_offers": 3,
+        "average_pct": 23.203,
+        "smart_pct": 23.203,
+        "cheapest_pct": 2.23,
+        "cheapest_cash_pct": 33.69,
+        "sdg_gap_pp": 20.203,
+        "above_5pct": true,
+        "arab_corridor": true
+      },
+      {
+        "corridor": "ARE-SDN",
+        "source": "United Arab Emirates",
+        "dest": "Sudan",
+        "period": "2025_3Q",
+        "n_offers": 4,
+        "average_pct": 25.578,
+        "smart_pct": 22.9,
+        "cheapest_pct": 2.97,
+        "cheapest_cash_pct": 2.97,
+        "sdg_gap_pp": 19.9,
+        "above_5pct": true,
+        "arab_corridor": true
+      },
+      {
+        "corridor": "SEN-MLI",
+        "source": "Senegal",
+        "dest": "Mali",
+        "period": "2025_3Q",
+        "n_offers": 6,
+        "average_pct": 25.697,
+        "smart_pct": 18.42,
+        "cheapest_pct": 1.5,
+        "cheapest_cash_pct": null,
+        "sdg_gap_pp": 15.42,
+        "above_5pct": true,
+        "arab_corridor": false
+      },
+      {
+        "corridor": "TUR-BGR",
+        "source": "Türkiye",
+        "dest": "Bulgaria",
+        "period": "2025_3Q",
+        "n_offers": 3,
+        "average_pct": 17.563,
+        "smart_pct": 17.563,
+        "cheapest_pct": 13.2,
+        "cheapest_cash_pct": 13.2,
+        "sdg_gap_pp": 14.563,
+        "above_5pct": true,
+        "arab_corridor": false
+      },
+      {
+        "corridor": "AGO-NAM",
+        "source": "Angola",
+        "dest": "Namibia",
+        "period": "2025_3Q",
+        "n_offers": 2,
+        "average_pct": 13.29,
+        "smart_pct": 13.29,
+        "cheapest_pct": 9.94,
+        "cheapest_cash_pct": 9.94,
+        "sdg_gap_pp": 10.29,
+        "above_5pct": true,
+        "arab_corridor": false
+      },
+      {
+        "corridor": "ISR-MAR",
+        "source": "Israel",
+        "dest": "Morocco",
+        "period": "2025_3Q",
+        "n_offers": 3,
+        "average_pct": 13.127,
+        "smart_pct": 13.127,
+        "cheapest_pct": 8.93,
+        "cheapest_cash_pct": 8.93,
+        "sdg_gap_pp": 10.127,
+        "above_5pct": true,
+        "arab_corridor": true
+      },
+      {
+        "corridor": "GHA-NGA",
+        "source": "Ghana",
+        "dest": "Nigeria",
+        "period": "2025_3Q",
+        "n_offers": 5,
+        "average_pct": 13.184,
+        "smart_pct": 12.73,
+        "cheapest_pct": 12.02,
+        "cheapest_cash_pct": 12.43,
+        "sdg_gap_pp": 9.73,
+        "above_5pct": true,
+        "arab_corridor": false
+      },
+      {
+        "corridor": "GBR-AFG",
+        "source": "United Kingdom",
+        "dest": "Afghanistan",
+        "period": "2025_3Q",
+        "n_offers": 3,
+        "average_pct": 10.56,
+        "smart_pct": 10.56,
+        "cheapest_pct": 7.54,
+        "cheapest_cash_pct": 7.54,
+        "sdg_gap_pp": 7.56,
+        "above_5pct": true,
+        "arab_corridor": false
+      },
+      {
+        "corridor": "TZA-RWA",
+        "source": "Tanzania",
+        "dest": "Rwanda",
+        "period": "2025_3Q",
+        "n_offers": 3,
+        "average_pct": 9.923,
+        "smart_pct": 9.923,
+        "cheapest_pct": 7.81,
+        "cheapest_cash_pct": 7.81,
+        "sdg_gap_pp": 6.923,
+        "above_5pct": true,
+        "arab_corridor": false
+      },
+      {
+        "corridor": "ZAF-AGO",
+        "source": "South Africa",
+        "dest": "Angola",
+        "period": "2025_3Q",
+        "n_offers": 10,
+        "average_pct": 23.045,
+        "smart_pct": 9.767,
+        "cheapest_pct": 6.12,
+        "cheapest_cash_pct": 7.55,
+        "sdg_gap_pp": 6.767,
+        "above_5pct": true,
+        "arab_corridor": false
+      }
+    ]
+  }
+}
