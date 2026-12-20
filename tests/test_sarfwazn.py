@@ -1,0 +1,222 @@
+import itertools
+import json
+import random
+import threading
+import urllib.request
+
+import pytest
+
+from sarfwazn.analytics import corridor_report, sdg_summary
+from sarfwazn.curve import cheapest, regret_report, smart_average
+from sarfwazn.domain import Constraints, Offer
+from sarfwazn.forecast import ewma, pick_by_forecast, pick_cheapest_last
+from sarfwazn.ingest import dedupe, load_csv, offer_from_rpw_row
+from sarfwazn.report import arabic_sheet
+from sarfwazn.sarfwazn import (fixed_batch_baseline, monthly_baseline,
+                               plan_schedule, split_send_gain)
+from sarfwazn.server import make_handler
+from sarfwazn.store import Store
+from sarfwazn.worker import process_all, run_job
+from http.server import ThreadingHTTPServer
+
+
+def offer(firm="A", fee200=4.0, fee500=6.0, margin=0.01, pickup="Cash",
+          speed="Less than one hour", firm_type="Money Transfer Operator",
+          corridor=("SAU", "YEM")):
+    return Offer(period="2025_3Q", source_code=corridor[0], source_name="Saudi Arabia",
+                 dest_code=corridor[1], dest_name="Yemen, Rep.", firm=firm,
+                 firm_type=firm_type, pickup_method=pickup, speed=speed,
+                 coverage="High", fee200=fee200, fee500=fee500, margin=margin,
+                 total_pct_200=(fee200 + margin * 200) / 2,
+                 total_pct_500=(fee500 + margin * 500) / 5)
+
+
+OFFERS = [offer("CheapCash", 4, 6, 0.01),
+          offer("HiddenMargin", 0.5, 1.0, 0.04),
+          offer("BankOnly", 1, 1.5, 0.002, pickup="Bank account",
+                firm_type="Bank", speed="3-5 days"),
+          offer("SlowCash", 2, 3, 0.005, speed="3-5 days")]
+
+
+def test_cost_curve_hits_measured_points():
+    o = offer(fee200=4, fee500=7, margin=0.02)
+    assert o.cost(200) == pytest.approx(4 + 4)
+    assert o.cost(500) == pytest.approx(7 + 10)
+    assert o.fee(50) >= 0
+    with pytest.raises(ValueError):
+        o.cost(0)
+
+
+def test_negative_margin_handled():
+    o = offer(fee200=6, fee500=9, margin=-0.01)
+    assert o.cost(200) == pytest.approx(4.0)
+
+
+def test_total_cost_beats_fee_only_trap():
+    # HiddenMargin advertises the lowest fee but costs most overall.
+    assert cheapest(OFFERS, 200).firm == "BankOnly"
+    report = regret_report(OFFERS, 500)
+    assert report["fee_only_regret_pp"] > 0
+    assert report["cash_premium_pp"] > 0
+
+
+def test_constraints_filter_pickup_and_speed():
+    cash_fast = Constraints(pickup_methods=("Cash",), max_speed_days=1)
+    assert cheapest(OFFERS, 200, cash_fast).firm == "CheapCash"
+    assert smart_average(OFFERS, 200, constraints=cash_fast) > 0
+
+
+def test_smart_average_is_k_cheapest_mean():
+    vals = sorted(o.cost_pct(200) for o in OFFERS)[:3]
+    assert smart_average(OFFERS, 200) == pytest.approx(sum(vals) / 3)
+
+
+def test_plan_batches_when_liquidity_cheap():
+    total, sends = plan_schedule([200] * 12, OFFERS, lam=0.0,
+                                 constraints=Constraints(pickup_methods=("Cash",)))
+    monthly, _ = monthly_baseline([200] * 12, OFFERS,
+                                  Constraints(pickup_methods=("Cash",)))
+    assert total < monthly
+    assert sum(s.amount for s in sends) == 2400
+    assert all(len(s.covers_months) <= 3 for s in sends)
+
+
+def test_plan_monthly_when_liquidity_expensive():
+    total, sends = plan_schedule([200] * 12, OFFERS, lam=0.05)
+    assert all(len(s.covers_months) == 1 for s in sends)
+
+
+def test_plan_respects_cap_and_constraints():
+    total, sends = plan_schedule(
+        [200] * 12, OFFERS, lam=0.0, cap=400,
+        constraints=Constraints(pickup_methods=("Cash",), max_speed_days=1))
+    assert all(s.amount <= 400 for s in sends)
+    assert all(s.offer.firm == "CheapCash" for s in sends)
+    with pytest.raises(ValueError):
+        plan_schedule([200] * 12, OFFERS, cap=100)
+    with pytest.raises(ValueError):
+        plan_schedule([200, -1], OFFERS)
+
+
+def test_dp_is_exact_against_brute_force():
+    rng = random.Random(7)
+    for _ in range(30):
+        offers = [offer(f"F{i}", rng.uniform(0, 8), rng.uniform(0, 12),
+                        rng.uniform(-0.01, 0.05)) for i in range(4)]
+        needs = [rng.choice([100, 200, 300]) for _ in range(6)]
+        lam = rng.choice([0.0, 0.003, 0.01])
+        total, _ = plan_schedule(needs, offers, lam=lam, max_batch=3)
+        # brute force over compositions of 6 with parts <=3
+        best = float("inf")
+        def rec(i, acc):
+            nonlocal best
+            if i == len(needs):
+                best = min(best, acc)
+                return
+            amount = 0
+            for k in range(1, 4):
+                if i + k > len(needs):
+                    break
+                amount += needs[i + k - 1]
+                dev = min(sum(needs[i + j] * j for j in range(k)),
+                          sum(needs[i + j] * (k - 1 - j) for j in range(k)))
+                c = min(o.cost(amount) for o in offers)
+                rec(i + k, acc + c + lam * dev)
+        rec(0, 0.0)
+        assert total == pytest.approx(best, abs=1e-6)
+
+
+def test_fixed_batch_baseline_worse_than_adaptive():
+    adaptive, _ = plan_schedule([200] * 12, OFFERS, lam=0.005)
+    fixed, _ = fixed_batch_baseline([200] * 12, OFFERS, batch=3, lam=0.005)
+    assert adaptive <= fixed + 1e-9
+
+
+def test_split_send_gain_is_near_zero_guardrail():
+    assert split_send_gain(OFFERS, 1000) == pytest.approx(0.0, abs=0.05)
+
+
+def test_forecast_ewma_and_picks():
+    assert ewma([2.0, 2.0, 2.0]) == pytest.approx(2.0)
+    history = {"stable": [3.0, 3.0, 3.0], "spiky": [5.0, 5.0, 2.9]}
+    assert pick_cheapest_last(history) == "spiky"
+    assert pick_by_forecast(history) == "stable"
+
+
+def test_rpw_row_conversion_and_filter():
+    row = {"period": "2025_3Q", "source_code": "SAU", "source_name": "Saudi Arabia",
+           "destination_code": "YEM", "destination_name": "Yemen, Rep.",
+           "firm": "X", "firm_type": "MTO", "pickup method": "Cash",
+           "payment instrument": "Cash", "speed actual": "Same day",
+           "receiving network coverage": "High",
+           "cc1 total cost %": 3.0, "cc2 total cost %": 2.0,
+           "cc1 fx margin": 1.0, "cc2 fx margin": 1.0}
+    o = offer_from_rpw_row(row)
+    assert o.fee200 == pytest.approx(4.0) and o.fee500 == pytest.approx(5.0)
+    row["cc1 total cost %"] = 99.0
+    assert offer_from_rpw_row(row) is None
+
+
+def test_dedupe_keeps_cheapest_per_product():
+    a, b = offer("A", 4, 6, 0.01), offer("A", 8, 9, 0.02)
+    assert dedupe([a, b]) == [a]
+
+
+def test_analytics_and_sdg():
+    rows = corridor_report(OFFERS)
+    assert rows[0]["corridor"] == "SAU-YEM" and rows[0]["arab_corridor"]
+    summary = sdg_summary(OFFERS)
+    assert summary["all"]["corridors"] == 1
+    assert summary["arab"]["corridors"] == 1
+
+
+def test_store_worker_and_arabic_sheet(tmp_path):
+    store = Store(str(tmp_path / "t.db"))
+    store.add_snapshot("test", OFFERS)
+    job_id = store.enqueue("plan", {"corridor": "SAU-YEM",
+                                    "needs": [200] * 12,
+                                    "constraints": {"pickup_methods": ["Cash"]}})
+    assert process_all(store) == 1
+    job = store.job(job_id)
+    assert job["status"] == "done"
+    result = json.loads(job["result"])
+    assert result["saving_vs_monthly"] > 0
+    sheet = arabic_sheet(result)
+    assert "ورقة خطة التحويل" in sheet and "لا تمسك مالًا" in sheet
+    bad = store.enqueue("plan", {"corridor": "XXX-YYY"})
+    process_all(store)
+    assert store.job(bad)["status"] == "error"
+
+
+def test_example_snapshot_loads_and_plans():
+    offers = dedupe(load_csv("examples/offers_2025q3.csv"))
+    assert len(offers) > 5000
+    yemen = [o for o in offers if o.corridor == "SAU-YEM"]
+    assert yemen and all(o.is_arab_corridor for o in yemen)
+    total, sends = plan_schedule([200] * 12, yemen, lam=0.005,
+                                 constraints=Constraints(pickup_methods=("Cash",)))
+    assert total > 0 and sends
+
+
+def test_server_api_roundtrip(tmp_path):
+    store = Store(str(tmp_path / "s.db"))
+    store.add_snapshot("test", OFFERS)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store, token="t"))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
+            assert json.loads(r.read())["status"] == "ok"
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/plan", method="POST",
+            data=json.dumps({"corridor": "SAU-YEM", "needs": [200] * 12}).encode(),
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer t"})
+        with urllib.request.urlopen(req) as r:
+            body = json.loads(r.read())
+        assert body["sarfwazn_pct"] > 0 and body["sends"]
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/jobs")
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(req)
+    finally:
+        server.shutdown()
