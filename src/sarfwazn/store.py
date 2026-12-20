@@ -1,0 +1,104 @@
+"""SQLite store: snapshots, plans, jobs, audit log. No money, no PII:
+plans store corridor/amounts/constraints only, never recipient names
+or account details -- SarfWazn advises, it does not transmit."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import time
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS snapshots(
+  id INTEGER PRIMARY KEY, name TEXT, period TEXT, n_offers INTEGER,
+  fingerprint TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS offers(
+  snapshot_id INTEGER, corridor TEXT, period TEXT, payload TEXT);
+CREATE INDEX IF NOT EXISTS idx_offers ON offers(snapshot_id, corridor);
+CREATE TABLE IF NOT EXISTS jobs(
+  id INTEGER PRIMARY KEY, kind TEXT, payload TEXT, status TEXT,
+  result TEXT, created REAL, finished REAL);
+CREATE TABLE IF NOT EXISTS audit(
+  id INTEGER PRIMARY KEY, action TEXT, detail TEXT, created REAL);
+"""
+
+
+class Store:
+    def __init__(self, path="sarfwazn.db"):
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+
+    def audit(self, action, detail=""):
+        self.db.execute("INSERT INTO audit(action,detail,created) VALUES(?,?,?)",
+                        (action, detail, time.time()))
+        self.db.commit()
+
+    def add_snapshot(self, name, offers) -> int:
+        period = offers[0].period if offers else ""
+        fingerprint = hashlib.sha256(
+            json.dumps([o.to_dict() for o in offers], sort_keys=True).encode()
+        ).hexdigest()[:16]
+        cur = self.db.execute(
+            "INSERT INTO snapshots(name,period,n_offers,fingerprint,created)"
+            " VALUES(?,?,?,?,?)",
+            (name, period, len(offers), fingerprint, time.time()))
+        sid = cur.lastrowid
+        self.db.executemany(
+            "INSERT INTO offers(snapshot_id,corridor,period,payload) VALUES(?,?,?,?)",
+            [(sid, o.corridor, o.period, json.dumps({
+                f: getattr(o, f) for f in
+                ("period", "source_code", "source_name", "dest_code", "dest_name",
+                 "firm", "firm_type", "pickup_method", "payment_instrument",
+                 "speed", "coverage", "fee200", "fee500", "margin",
+                 "total_pct_200", "total_pct_500")})) for o in offers])
+        self.db.commit()
+        self.audit("snapshot.add", f"{name} offers={len(offers)} fp={fingerprint}")
+        return sid
+
+    def list_snapshots(self):
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM snapshots ORDER BY id DESC")]
+
+    def offers(self, snapshot_id=None, corridor=None):
+        from .domain import Offer
+        if snapshot_id is None:
+            row = self.db.execute(
+                "SELECT id FROM snapshots ORDER BY id DESC LIMIT 1").fetchone()
+            if row is None:
+                return []
+            snapshot_id = row["id"]
+        query = "SELECT payload FROM offers WHERE snapshot_id=?"
+        args = [snapshot_id]
+        if corridor:
+            query += " AND corridor=?"
+            args.append(corridor)
+        return [Offer(**json.loads(r["payload"]))
+                for r in self.db.execute(query, args)]
+
+    def enqueue(self, kind, payload) -> int:
+        cur = self.db.execute(
+            "INSERT INTO jobs(kind,payload,status,created) VALUES(?,?,?,?)",
+            (kind, json.dumps(payload), "queued", time.time()))
+        self.db.commit()
+        return cur.lastrowid
+
+    def next_job(self):
+        row = self.db.execute(
+            "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+        return dict(row) if row else None
+
+    def finish_job(self, job_id, result, status="done"):
+        self.db.execute(
+            "UPDATE jobs SET status=?, result=?, finished=? WHERE id=?",
+            (status, json.dumps(result, ensure_ascii=False), time.time(), job_id))
+        self.db.commit()
+        self.audit("job.finish", f"id={job_id} status={status}")
+
+    def job(self, job_id):
+        row = self.db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        return dict(row) if row else None
+
+    def list_jobs(self, limit=20):
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,))]
