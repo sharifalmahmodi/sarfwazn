@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: "SarfWazn: remittance total-cost planning platform (SARFWAZN algorithm)"
+message: "If you use SarfWazn or the SARFWAZN algorithm, please cite it as below. Development was AI-assisted and is disclosed in the README."
+type: software
+authors:
+  - family-names: "AL-MAHMODI"
+    given-names: "Sharif Ahmed Mohammed Musaed"
+version: 0.1.0
+date-released: 2026-12-21
+license: MIT
+keywords: [remittances, SARFWAZN, SDG-10c, arabic, optimization, fx-margin]

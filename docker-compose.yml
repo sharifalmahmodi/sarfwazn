@@ -1,0 +1,7 @@
+services:
+  sarfwazn:
+    build: .
+    ports: ["8766:8766"]
+    volumes: ["sarfwazn-data:/data"]
+    environment: ["SARFWAZN_TOKEN=${SARFWAZN_TOKEN:-}"]
+volumes: { sarfwazn-data: {} }

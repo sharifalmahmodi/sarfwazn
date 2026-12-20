@@ -1,0 +1,154 @@
+# SarfWazn — صرف ووزن · remittance total-cost planning platform
+
+**The advertised fee is not the price. The schedule is.** Ranking
+remittance providers by their explicit fee while ignoring the FX
+margin loses **0.893 percentage points** on Arab corridors — and
+sending the same household need on an optimised schedule instead of
+monthly cuts total cost from **2.64% to 1.72%** (liquidity penalty
+included) across 1,775 rolling 12-month windows of real World Bank
+prices, 2019–2025. SarfWazn is a self-hosted planning, audit and
+SDG-analytics platform built around **SARFWAZN**, an original
+send-schedule optimiser by Sharif Ahmed Mohammed Musaed AL-MAHMODI.
+It never holds or transmits money and takes no affiliate commissions:
+it tells a family, an NGO cash programme, or a regulator what a
+corridor really costs and when to send.
+
+![SARFWAZN schedule backtest on real prices](docs/screenshots/01-schedule-backtest.png)
+*Rendered from the real evaluation output in `docs/evaluation.json`
+(reproduce: `scripts/fetch_rpw.py` + `scripts/evaluate.py`).*
+
+## Measured results (World Bank RPW, 180,047 offers, 2016Q2–2025Q3)
+
+| Question | Result |
+|---|---|
+| SARFWAZN schedule vs monthly cheapest | **1.72% vs 2.64%** total cost+liquidity (λ=0.5%/mo, 1,775 windows) |
+| vs fixed quarterly batching | **1.72% vs 2.03%** — optimal batch is 1mo 39% / 2mo 28% / 3mo 33% |
+| vs corridor-average provider | **1.72% vs 5.29%** |
+| SARFWAZN, cash-pickup only | 2.11% (unbanked recipients, still beats monthly cheapest) |
+| Fee-only ranking regret | **0.893pp** (785 Arab corridor-quarters, 2023+) |
+| Ranking a $500 send by the $200 table | 0.100pp regret; 10.7% of corridors lose >0.3pp |
+| Cheapest total cost by amount | $200: 2.65% · $400: 1.89% · $500: 1.71% · $600: 1.59% · $1,000: 1.32% |
+| Cash-pickup premium | 0.451pp over unconstrained cheapest |
+| Split-send across providers | **0.000–0.001pp mean gain — measured, rejected, documented** |
+| Provider persistence forecast | EWMA 3.241% realised vs cheapest-last 3.316% vs oracle 2.712% (1,933 cq) |
+| SDG 10.c, 2025Q3 | Arab corridors: SmaRT mean 3.69%, only 58% below 3%, 20% above 5% |
+
+Prices are quarterly snapshots, not live quotes — SarfWazn is a
+planning/audit optimiser and says so in every output. The liquidity
+price λ is a household parameter, swept in the backtest
+(λ=0: 1.35%, λ=0.2%/mo: 1.51%, λ=1%/mo: 2.00%), not hidden.
+
+![Hidden margin and amount curve](docs/screenshots/02-hidden-margin-amount-curve.png)
+![Arabic household plan, Saudi Arabia to Yemen](docs/screenshots/03-arabic-household-plan.png)
+
+## Why this exists
+
+Remittances are a lifeline measured in hundreds of billions of
+dollars a year; Egypt alone received about $29.6bn in 2024 and Saudi
+Arabia sent about $46.6bn (World Bank / IOM figures). The global
+average cost of sending $200 was still about 6.4% in 2025 against the
+SDG 10.c target of under 3% by 2030, with banks near 15%. Comparison
+sites answer "who is cheapest for $200 today?" — a question no
+household actually asks. Families send a *stream* of monthly needs,
+often to unbanked recipients who need cash pickup, through prices
+that are tiered by amount and split between a visible fee and a
+hidden FX margin. SarfWazn optimises that real problem: provider ×
+amount curve × payout/speed constraints × send timing × price
+persistence, with an Arabic household sheet a family can follow, and
+corridor analytics a regulator or NGO can audit. Yemen corridors are
+thin in RPW (Saudi/UAE/US sources) and are treated as a case study,
+not a headline.
+
+## The system (not a script)
+
+RPW ingest + snapshot registry with fingerprints · amount-aware
+total-cost ranking (adapted SmaRT) · **SARFWAZN** exact DP schedule
+optimiser with liquidity price, per-send cap and hard payout/speed/
+coverage constraints · EWMA price-persistence forecast · SDG 10.c
+corridor analytics · background worker job queue · SQLite store with
+audit log (no recipient identity, no payment data, ever) · Arabic RTL
+operations console · Python SDK · CLI with Arabic household sheet ·
+Docker Compose self-hosting · optional Bearer-token auth · `/health`
+and `/metrics`. Core is stdlib-only Python ≥3.10.
+
+## Quickstart
+
+```bash
+pip install .
+# Plan a year of $200/month, Saudi Arabia -> Yemen, cash pickup, real 2025Q3 snapshot
+sarfwazn plan --offers examples/offers_2025q3.csv --corridor SAU-YEM --pickup Cash --arabic
+sarfwazn sdg --offers examples/offers_2025q3.csv
+sarfwazn regret --offers examples/offers_2025q3.csv --corridor ARE-EGY --amount 500
+# Serve the API + Arabic console
+sarfwazn serve --offers examples/offers_2025q3.csv --port 8766
+```
+
+```python
+from sarfwazn import Constraints, plan_schedule
+from sarfwazn.ingest import dedupe, load_csv
+
+offers = [o for o in dedupe(load_csv("examples/offers_2025q3.csv"))
+          if o.corridor == "SAU-YEM"]
+total, sends = plan_schedule([200] * 12, offers, lam=0.005,
+                             constraints=Constraints(pickup_methods=("Cash",)))
+print(total, [(s.send_month, s.amount, s.offer.firm) for s in sends])
+```
+
+Full-history evaluation:
+
+```bash
+pip install openpyxl   # conversion step only
+python3 scripts/fetch_rpw.py --out offers_rpw.csv
+python3 scripts/evaluate.py --offers offers_rpw.csv --out docs/evaluation.json
+python3 scripts/load_test.py   # ~2,300 plans/s, ~450 API plan POSTs/s locally
+```
+
+## Algorithm provenance
+
+| Component | Origin | What changed / evidence |
+|---|---|---|
+| SmaRT corridor average | World Bank (ready) | Adapted: amount-interpolated total cost + constraint filtering; before/after = fee-only regret 0.893pp, $200-table regret 0.100pp, cash premium 0.451pp |
+| EWMA persistence forecast | Ready method | Adapted to provider total-cost series; 3.241% vs 3.316% cheapest-last realised |
+| **SARFWAZN** | **Original, from scratch, by Sharif Ahmed Mohammed Musaed AL-MAHMODI** | Joint partition DP over need stream × provider × amount curve × constraints × liquidity price; exact for its objective (brute-force-verified in tests); beats monthly/fixed-batch/fee-only/average baselines above |
+| Split-send across providers | Tried, measured, **rejected** | Mean gain 0.000–0.001pp over best single provider (782 cq): extra legs pay extra fixed fees while margins are linear. Kept as `split_send_gain` guardrail |
+
+No claim of world-first, cheapest-now, or guaranteed savings.
+Novelty is stated as a documented gap in searched sources
+(`docs/prior-art-and-market.md`): consumer cheapest-provider
+comparison is solved (Monito, Wise); open, auditable, Arabic-first
+*schedule* optimisation under payout constraints with SDG analytics
+was not found in the sources searched.
+
+## Who pays, honestly
+
+Diaspora employers/payroll choosing a rail for many workers; NGOs
+running cash assistance who must defend rail choice to donors;
+consumer-protection and central-bank teams monitoring SDG 10.c.
+Model: B2B API/analytics and self-hosted support — **never affiliate
+commissions** (they would corrupt the ranking) and never custody of
+funds. No customers or revenue are claimed; this is the measured
+product and the sales pack in `docs/prior-art-and-market.md`.
+
+## Limits
+
+Quarterly snapshot prices, not live quotes · amount curve is
+interpolated/extrapolated from the two measured RPW amounts ($200/
+$500) · liquidity price λ is a household judgement, swept not assumed
+· RPW corridors are policy-selected, Yemen coverage is thin · no
+field pilot yet. Full list: `docs/operations-and-safety.md`.
+
+## Data & attribution
+
+The World Bank, Remittance Prices Worldwide, available at
+http://remittanceprices.worldbank.org — CC BY 4.0. The bundled
+`examples/offers_2025q3.csv` is one attributed snapshot subset; the
+full workbook is fetched, never bundled. SarfWazn is not endorsed by
+the World Bank.
+
+## Author & AI disclosure
+
+Designed and built by **Sharif Ahmed Mohammed Musaed AL-MAHMODI**
+(Yemen), with AI assistance in research, implementation and
+evaluation, disclosed here and in `CITATION.cff`. SARFWAZN is his
+named algorithm; `docs/algorithms.md` contains the defence
+explanation he can present himself. MIT licence.
