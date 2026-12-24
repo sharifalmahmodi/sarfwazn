@@ -7,8 +7,9 @@ Usage:
 
 Definitions (docs/benchmarks.md): transparent services only;
 plausibility filter -2% < total cost < 40% at both measured amounts;
-one row per corridor/period/firm/pickup/payment-instrument (cheapest
-kept); Arab corridor = source or destination in the 22 Arab states.
+access-point duplicates per corridor/period/firm/pickup/
+payment-instrument Pareto-collapsed on (cost 200/500, speed,
+coverage) since 0.2.0; Arab corridor = source or destination in the 22 Arab states.
 """
 import argparse
 import json
