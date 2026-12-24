@@ -159,7 +159,30 @@ def test_rpw_row_conversion_and_filter():
 
 def test_dedupe_keeps_cheapest_per_product():
     a, b = offer("A", 4, 6, 0.01), offer("A", 8, 9, 0.02)
-    assert dedupe([a, b]) == [a]
+    assert dedupe([a, b]) == [a]  # b dominated on cost, same speed/coverage
+    assert dedupe([a, b], mode="cheapest200") == [a]
+
+
+def test_dedupe_pareto_keeps_faster_variant():
+    slow_cheap = offer("A", 4, 6, 0.01, speed="3-5 days")
+    fast = offer("A", 4.4, 6.4, 0.01, speed="Less than one hour")
+    kept = dedupe([slow_cheap, fast])
+    assert set(kept) == {slow_cheap, fast}
+    # 0.1.0 rule discarded the fast variant entirely
+    assert dedupe([slow_cheap, fast], mode="cheapest200") == [slow_cheap]
+    # so a speed constraint could never be satisfied by firm A
+    cons = Constraints(max_speed_days=1.0)
+    assert cheapest(kept, 200, cons) is fast
+    assert cheapest(dedupe([slow_cheap, fast], "cheapest200"), 200, cons) is None
+
+
+def test_dedupe_pareto_keeps_amount_curve_variant_and_collapses_exact():
+    cheap200 = offer("A", 2, 20, 0.01)    # cheap at 200, dear at 500
+    cheap500 = offer("A", 6, 7, 0.01)     # dearer at 200, cheap at 500
+    assert set(dedupe([cheap200, cheap500])) == {cheap200, cheap500}
+    assert dedupe([cheap200, cheap200]) == [cheap200]
+    with pytest.raises(ValueError):
+        dedupe([cheap200], mode="bogus")
 
 
 def test_analytics_and_sdg():
