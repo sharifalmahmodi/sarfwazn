@@ -2,7 +2,7 @@
 
 **The advertised fee is not the price. The schedule is.** Ranking
 remittance providers by their explicit fee while ignoring the FX
-margin loses **0.893 percentage points** on Arab corridors — and
+margin loses **0.914 percentage points** on Arab corridors — and
 sending the same household need on an optimised schedule instead of
 monthly cuts total cost from **2.64% to 1.72%** (liquidity penalty
 included) across 1,775 rolling 12-month windows of real World Bank
@@ -17,7 +17,7 @@ corridor really costs and when to send.
 *Rendered from the real evaluation output in `docs/evaluation.json`
 (reproduce: `scripts/fetch_rpw.py` + `scripts/evaluate.py`).*
 
-## Measured results (World Bank RPW, 180,047 offers, 2016Q2–2025Q3)
+## Measured results (World Bank RPW, 182,340 offers, 2016Q2–2025Q3)
 
 | Question | Result |
 |---|---|
@@ -25,13 +25,14 @@ corridor really costs and when to send.
 | vs fixed quarterly batching | **1.72% vs 2.03%** — optimal batch is 1mo 39% / 2mo 28% / 3mo 33% |
 | vs corridor-average provider | **1.72% vs 5.29%** |
 | SARFWAZN, cash-pickup only | 2.11% (unbanked recipients, still beats monthly cheapest) |
-| Fee-only ranking regret | **0.893pp** (785 Arab corridor-quarters, 2023+) |
-| Ranking a $500 send by the $200 table | 0.100pp regret; 10.7% of corridors lose >0.3pp |
-| Cheapest total cost by amount | $200: 2.65% · $400: 1.89% · $500: 1.71% · $600: 1.59% · $1,000: 1.32% |
-| Cash-pickup premium | 0.451pp over unconstrained cheapest |
+| Fee-only ranking regret | **0.914pp** (787 Arab corridor-quarters, 2023+) |
+| Ranking a $500 send by the $200 table | 0.103pp regret; 11.2% of corridors lose >0.3pp |
+| Cheapest total cost by amount | $200: 2.65% · $400: 1.89% · $500: 1.71% · $600: 1.58% · $1,000: 1.32% |
+| Cash-pickup premium | 0.450pp over unconstrained cheapest |
 | Split-send across providers | **0.000–0.001pp mean gain — measured, rejected, documented** |
-| Provider persistence forecast | EWMA 3.241% realised vs cheapest-last 3.316% vs oracle 2.712% (1,933 cq) |
+| Provider persistence forecast | EWMA 3.236% realised vs cheapest-last 3.316% vs oracle 2.712% (1,933 cq) |
 | SDG 10.c, 2025Q3 | Arab corridors: SmaRT mean 3.69%, only 58% below 3%, 20% above 5% |
+| Access-point dedupe (0.2.0) | 0.1.0 kept only the row cheapest at $200 per firm/pickup; on 16,927 duplicate groups that discarded a strictly faster variant costing ≤0.25pp more in **2.32%** of groups (Arab 1.96%), and the kept row was not cheapest at $500 in 3.53% (mean regret 0.028pp — small, printed). 0.2.0 keeps Pareto-undominated variants (182,340 vs 180,047 offers); headlines above re-run, schedule result unchanged at 1.72% vs 2.64% |
 
 Prices are quarterly snapshots, not live quotes — SarfWazn is a
 planning/audit optimiser and says so in every output. The liquidity
@@ -40,6 +41,10 @@ price λ is a household parameter, swept in the backtest
 
 ![Hidden margin and amount curve](docs/screenshots/02-hidden-margin-amount-curve.png)
 ![Arabic household plan, Saudi Arabia to Yemen](docs/screenshots/03-arabic-household-plan.png)
+![Pareto dedupe benchmark, real RPW panel](docs/screenshots/04-pareto-dedupe.png)
+*Screenshot 04 is a labelled rendering of the real benchmark output
+in `docs/dedupe-pareto.json` (reproduce:
+`scripts/dedupe_benchmark.py --xlsx <rpw workbook>`).*
 
 ## Why this exists
 
@@ -107,8 +112,8 @@ python3 scripts/load_test.py   # ~2,300 plans/s, ~450 API plan POSTs/s locally
 
 | Component | Origin | What changed / evidence |
 |---|---|---|
-| SmaRT corridor average | World Bank (ready) | Adapted: amount-interpolated total cost + constraint filtering; before/after = fee-only regret 0.893pp, $200-table regret 0.100pp, cash premium 0.451pp |
-| EWMA persistence forecast | Ready method | Adapted to provider total-cost series; 3.241% vs 3.316% cheapest-last realised |
+| SmaRT corridor average | World Bank (ready) | Adapted: amount-interpolated total cost + constraint filtering; before/after = fee-only regret 0.914pp, $200-table regret 0.103pp, cash premium 0.450pp |
+| EWMA persistence forecast | Ready method | Adapted to provider total-cost series; 3.236% vs 3.316% cheapest-last realised |
 | **SARFWAZN** | **Original, from scratch, by Sharif Ahmed Mohammed Musaed AL-MAHMODI** | Joint partition DP over need stream × provider × amount curve × constraints × liquidity price; exact for its objective (brute-force-verified in tests); beats monthly/fixed-batch/fee-only/average baselines above |
 | Split-send across providers | Tried, measured, **rejected** | Mean gain 0.000–0.001pp over best single provider (782 cq): extra legs pay extra fixed fees while margins are linear. Kept as `split_send_gain` guardrail |
 

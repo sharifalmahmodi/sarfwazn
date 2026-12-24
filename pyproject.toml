@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sarfwazn"
-version = "0.1.0"
+version = "0.2.0"
 description = "Remittance total-cost planning platform: SARFWAZN send-schedule optimizer, amount-aware SmaRT, SDG 10.c corridor analytics, Arabic console"
 readme = "README.md"
 requires-python = ">=3.10"
