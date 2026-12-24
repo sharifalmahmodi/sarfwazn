@@ -1,0 +1,45 @@
+{
+  "source": "World Bank RPW (CC BY 4.0), transparent rows passing the documented plausibility filter",
+  "raw_offers": 199024,
+  "offers_cheapest200_dedupe_0_1_0": 180047,
+  "offers_pareto_dedupe_0_2_0": 182340,
+  "all_corridors": {
+    "duplicate_groups": 16927,
+    "kept_not_cheapest_at_500_share": 0.0353,
+    "mean_regret_500_pp": 0.0279,
+    "mean_regret_600_pp": 0.0363,
+    "faster_variant_discarded_share": 0.0232,
+    "high_coverage_variant_discarded_share": 0.0048
+  },
+  "arab_corridors": {
+    "duplicate_groups": 2294,
+    "kept_not_cheapest_at_500_share": 0.0253,
+    "mean_regret_500_pp": 0.0162,
+    "mean_regret_600_pp": 0.02,
+    "faster_variant_discarded_share": 0.0196,
+    "high_coverage_variant_discarded_share": 0.0013
+  },
+  "arab_constraint_feasibility": {
+    "speed_le_1d": {
+      "corridor_periods": 3106,
+      "hurt": 4,
+      "emptied": 0,
+      "hurt_share": 0.0013
+    },
+    "coverage_high": {
+      "corridor_periods": 2792,
+      "hurt": 0,
+      "emptied": 0,
+      "hurt_share": 0.0
+    },
+    "cash_speed_le_1d": {
+      "corridor_periods": 3101,
+      "hurt": 4,
+      "emptied": 0,
+      "hurt_share": 0.0013
+    }
+  },
+  "preregistered_bars_tripped": [
+    "faster_variant_discarded>=2%"
+  ]
+}

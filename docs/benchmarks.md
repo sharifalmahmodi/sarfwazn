@@ -2,16 +2,20 @@
 
 Data: The World Bank, Remittance Prices Worldwide (CC BY 4.0),
 complete dataset 2011-Q3 2025; this evaluation uses the
-"Dataset (from Q2 2016)" sheet: 180,047 offers after filters,
+"Dataset (from Q2 2016)" sheet: 182,340 offers after filters,
 368 corridors, 2016Q2-2025Q3. Attribution required; no World Bank
 endorsement is claimed or implied.
 
 Filters (applied identically everywhere): transparent services only
 (World Bank headline methodology); plausibility -2% < total cost <
 40% at both $200 and $500 (removes a small number of corrupted
-margin records, e.g. -67% FX margin); one row per
-corridor/period/firm/pickup-method/payment-instrument keeping the
-cheapest. Arab corridor: source or destination in the 22 Arab
+margin records, e.g. -67% FX margin); access-point duplicates per
+corridor/period/firm/pickup-method/payment-instrument collapsed by
+Pareto dominance on (modelled cost at $200, cost at $500, speed,
+coverage) since 0.2.0 — 0.1.0 kept only the row cheapest at $200,
+which discarded a strictly faster variant in 2.32% of 16,927
+duplicate groups (scripts/dedupe_benchmark.py,
+docs/dedupe-pareto.json; pre-registered bars, only that one tripped). Arab corridor: source or destination in the 22 Arab
 states. Fee in USD derived as (total% - FX margin%) * amount / 100.
 
 Tie-breaking: many providers advertise a zero fee, so fee-only and

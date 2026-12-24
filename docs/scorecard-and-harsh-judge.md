@@ -8,7 +8,7 @@ measurement 14, production 9, presentation 9, acceptance 9).
 | Impact (20) | 19 | 17 | Hundreds of millions of senders/recipients; SDG 10.c; Egypt $29.6bn received, Saudi $46.6bn sent |
 | Novelty (15) | 13 | 14 | Schedule formulation + measured split-send rejection; batching intuition itself is known — declared |
 | Depth (20) | 19 | 19 | Ingest/registry, ranking, DP optimiser, forecast, SDG analytics, worker, store+audit, Arabic console, SDK, CLI, compose |
-| Measurement (15) | 15 | 14 | 180,047 real offers, exact DP brute-force-verified, 1,775-window backtest, ablations, negative result; no simulation except lambda |
+| Measurement (15) | 15 | 14 | 182,340 real offers, exact DP brute-force-verified, 1,775-window backtest, ablations, negative result; no simulation except lambda |
 | Production & safety (10) | 9 | 9 | Auth, audit, fingerprints, no-PII/no-custody design, CI matrix, clean-venv install, load numbers |
 | Presentation/adoption/livelihood/reach (10) | 8 | 9 | Arabic sheet/console, B2B payer, no-affiliate stance; quarterly snapshots not live quotes — declared |
 | Acceptance impression (10) | 9 | 9 | One-sentence value, measured headline, limits up front |

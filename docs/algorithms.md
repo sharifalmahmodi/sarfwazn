@@ -4,9 +4,9 @@
 
 | Algorithm | Class | Source / modification |
 |---|---|---|
-| SmaRT corridor average | Ready, adapted | World Bank definition (mean of 3 cheapest total costs at $200). Adapted to arbitrary amount via each offer's fee curve and to hard payout/speed/coverage constraints. Before/after measured: fee-only regret 0.893pp, $200-table regret at $500 0.100pp, cash premium 0.451pp (785 Arab corridor-quarters, 2023+). |
+| SmaRT corridor average | Ready, adapted | World Bank definition (mean of 3 cheapest total costs at $200). Adapted to arbitrary amount via each offer's fee curve and to hard payout/speed/coverage constraints. Before/after measured: fee-only regret 0.914pp, $200-table regret at $500 0.103pp, cash premium 0.450pp (787 Arab corridor-quarters, 2023+). |
 | Amount fee curve | Ready idea, adapted | Piecewise-linear fee through the two measured RPW points ($200, $500), slope-extrapolated, floored at 0; margin linear in amount, negative margins preserved. A fixed-fee assumption was rejected because real schedules are tiered. |
-| EWMA persistence forecast | Ready, adapted | Exponentially-weighted mean of each provider's total-cost history (alpha 0.35). Realised 3.241% vs 3.316% cheapest-last vs 2.712% oracle (1,933 Arab corridor-quarters, 2019+). Shrinkage-to-mean and volatility penalties measured worse; documented, not shipped as defaults. |
+| EWMA persistence forecast | Ready, adapted | Exponentially-weighted mean of each provider's total-cost history (alpha 0.35). Realised 3.236% vs 3.316% cheapest-last vs 2.712% oracle (1,933 Arab corridor-quarters, 2019+). Shrinkage-to-mean and volatility penalties measured worse; documented, not shipped as defaults. |
 | **SARFWAZN** | **From scratch, original** | See below. Named algorithm by Sharif Ahmed Mohammed Musaed AL-MAHMODI. |
 | Split-send allocation | Tried, rejected | Exact DP across providers: mean gain 0.000-0.001pp, max 0.107pp (782 cq). Negative result kept in code as a guardrail so nobody re-sells it. |
 
@@ -40,7 +40,7 @@ lambda = 0 recovers pure fee-dilution batching.
 **Why ready methods fail here.** Cheapest-today ignores timing and
 amount; fixed batching ignores corridor/quarter variation (optimal
 batch distribution 39/28/33%); fee-only ranking is blind to the
-margin (0.893pp regret); SmaRT monitors a corridor, it does not
+margin (0.914pp regret); SmaRT monitors a corridor, it does not
 schedule a household; split-send is provably worthless under linear
 margins + fixed fees, which we measured rather than assumed.
 

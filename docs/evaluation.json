@@ -1,6 +1,6 @@
 {
   "data": {
-    "offers": 180047,
+    "offers": 182340,
     "periods": [
       "2016_2Q",
       "2025_3Q"
@@ -9,33 +9,33 @@
     "source": "The World Bank, Remittance Prices Worldwide (CC BY 4.0), http://remittanceprices.worldbank.org"
   },
   "regret_and_amount_curve_arab_2023plus": {
-    "corridor_quarters": 785,
-    "regret500_rank200_pp": 0.1,
-    "share_regret500_above_0p3pp": 0.107,
-    "fee_only_regret_pp": 0.893,
-    "cash_premium_pp": 0.451,
-    "mean_average_pct_200": 5.299,
+    "corridor_quarters": 787,
+    "regret500_rank200_pp": 0.103,
+    "share_regret500_above_0p3pp": 0.112,
+    "fee_only_regret_pp": 0.914,
+    "cash_premium_pp": 0.45,
+    "mean_average_pct_200": 5.306,
     "mean_cheapest_pct": {
-      "200": 2.654,
-      "400": 1.89,
-      "500": 1.712,
-      "600": 1.589,
-      "1000": 1.321
+      "200": 2.652,
+      "400": 1.885,
+      "500": 1.706,
+      "600": 1.583,
+      "1000": 1.315
     }
   },
   "split_send_gain_arab_2023plus": {
     "500": {
-      "corridor_quarters": 785,
+      "corridor_quarters": 787,
       "mean_gain_pp": 0.0008,
       "max_gain_pp": 0.1067
     },
     "1000": {
-      "corridor_quarters": 785,
+      "corridor_quarters": 787,
       "mean_gain_pp": 0.0003,
       "max_gain_pp": 0.0533
     },
     "1500": {
-      "corridor_quarters": 785,
+      "corridor_quarters": 787,
       "mean_gain_pp": 0.0002,
       "max_gain_pp": 0.0356
     }
@@ -48,12 +48,12 @@
     },
     "monthly_fee_only": {
       "windows": 1775,
-      "mean_pct": 3.576,
+      "mean_pct": 3.582,
       "median_pct": 2.889
     },
     "monthly_corridor_average": {
       "windows": 1775,
-      "mean_pct": 5.293,
+      "mean_pct": 5.299,
       "median_pct": 4.684
     },
     "monthly_cash_cheapest": {
@@ -63,57 +63,57 @@
     },
     "sarfwazn_lam0.0": {
       "windows": 1775,
-      "mean_pct": 1.346,
-      "median_pct": 1.056
+      "mean_pct": 1.344,
+      "median_pct": 1.044
     },
     "sarfwazn_lam0.002": {
       "windows": 1775,
-      "mean_pct": 1.506,
-      "median_pct": 1.22
+      "mean_pct": 1.505,
+      "median_pct": 1.215
     },
     "sarfwazn_lam0.005": {
       "windows": 1775,
-      "mean_pct": 1.72,
-      "median_pct": 1.458
+      "mean_pct": 1.719,
+      "median_pct": 1.455
     },
     "sarfwazn_lam0.01": {
       "windows": 1775,
-      "mean_pct": 2.003,
-      "median_pct": 1.76
+      "mean_pct": 2.002,
+      "median_pct": 1.755
     },
     "sarfwazn_cash_lam0.005": {
       "windows": 1770,
-      "mean_pct": 2.111,
+      "mean_pct": 2.109,
       "median_pct": 1.73
     },
     "fixed_batch2": {
       "windows": 1775,
-      "mean_pct": 2.103,
-      "median_pct": 1.718
+      "mean_pct": 2.102,
+      "median_pct": 1.713
     },
     "fixed_batch3": {
       "windows": 1775,
-      "mean_pct": 2.033,
-      "median_pct": 1.648
+      "mean_pct": 2.031,
+      "median_pct": 1.64
     },
     "batch_size_shares_lam0.005": {
       "1": 0.388,
-      "2": 0.28,
-      "3": 0.332
+      "2": 0.279,
+      "3": 0.333
     }
   },
   "persistence_forecast_arab_2019plus": {
     "corridor_quarters": 1933,
     "oracle": 2.712,
-    "corridor_average": 5.328,
+    "corridor_average": 5.334,
     "cheapest_last": 3.316,
-    "ewma_forecast": 3.241
+    "ewma_forecast": 3.236
   },
   "sdg_latest_quarter": {
     "amount": 200.0,
     "all": {
       "corridors": 347,
-      "mean_average_pct": 6.007,
+      "mean_average_pct": 6.04,
       "mean_smart_pct": 2.916,
       "median_smart_pct": 2.267,
       "share_smart_below_3pct": 0.674,
@@ -121,7 +121,7 @@
     },
     "arab": {
       "corridors": 84,
-      "mean_average_pct": 5.326,
+      "mean_average_pct": 5.353,
       "mean_smart_pct": 3.689,
       "median_smart_pct": 2.792,
       "share_smart_below_3pct": 0.583,
