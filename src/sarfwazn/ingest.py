@@ -95,19 +95,53 @@ def load_json(path) -> list:
                 for row in json.load(fh)]
 
 
-def dedupe(offers) -> list:
-    """One row per corridor/period/provider/pickup: keep the cheapest.
+_COVERAGE_RANK = {"high": 2, "medium": 1, "low": 0}
 
-    RPW sometimes lists the same firm+pickup twice (different access
-    points); keeping the cheapest is the sender-favourable convention
-    and is disclosed wherever numbers are reported.
+
+def _dominates(a: Offer, b: Offer) -> bool:
+    """a is at least as good as b on cost curve, speed and coverage."""
+    ka = (a.cost_pct(200), a.cost_pct(500), a.speed_days,
+          -_COVERAGE_RANK.get(a.coverage.strip().lower(), 0))
+    kb = (b.cost_pct(200), b.cost_pct(500), b.speed_days,
+          -_COVERAGE_RANK.get(b.coverage.strip().lower(), 0))
+    return all(x <= y for x, y in zip(ka, kb)) and ka != kb
+
+
+def dedupe(offers, mode: str = "pareto") -> list:
+    """Collapse RPW access-point duplicates without losing variants.
+
+    RPW lists the same firm+pickup+instrument at several access
+    points. The 0.1.0 rule kept only the row cheapest at USD 200;
+    measured on the full RPW panel (docs/dedupe-pareto.json) that
+    discarded a strictly faster variant costing <=0.25pp more in
+    2.32% of duplicate groups, and the kept row was not the cheapest
+    at USD 500 in 3.53% of groups (mean regret 0.028pp) -- small,
+    but dedupe runs before amount-aware ranking and speed/coverage
+    constraint filtering, so a discarded variant could never win.
+
+    Default mode="pareto" keeps every row not dominated on
+    (modelled cost at 200, cost at 500, speed, coverage); exact
+    duplicates still collapse to one. mode="cheapest200" reproduces
+    the 0.1.0 rule for the benchmark only.
     """
-    best = {}
+    groups: dict = {}
     for o in offers:
-        key = (o.period, o.corridor, o.key)
-        if key not in best or o.total_pct_200 < best[key].total_pct_200:
-            best[key] = o
-    return list(best.values())
+        groups.setdefault((o.period, o.corridor, o.key), []).append(o)
+    out = []
+    for rows in groups.values():
+        if mode == "cheapest200":
+            out.append(min(rows, key=lambda o: o.total_pct_200))
+        elif mode == "pareto":
+            kept = []
+            for o in rows:
+                if any(_dominates(k, o) or k == o for k in kept):
+                    continue
+                kept = [k for k in kept if not _dominates(o, k)]
+                kept.append(o)
+            out.extend(kept)
+        else:
+            raise ValueError(f"unknown dedupe mode: {mode!r}")
+    return out
 
 
 def group_by_corridor(offers) -> dict:

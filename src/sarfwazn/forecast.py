@@ -5,7 +5,7 @@ next quarter's prices. Choosing last quarter's cheapest provider is
 the naive rule. On Arab corridors (1,933 corridor-quarters, 2019+,
 candidates present in both quarters) it realises 3.316% at USD 200
 against a 2.712% oracle. An EWMA forecast of each provider's total
-cost (half-life ~2 quarters) realises 3.241% -- a measured 0.075pp
+cost (half-life ~2 quarters) realises 3.236% -- a measured 0.080pp
 improvement, small and stated as such. Shrinking toward the provider
 mean and adding a volatility penalty were both measured worse and are
 kept only as documented ablations in docs/benchmarks.md.

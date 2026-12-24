@@ -9,14 +9,14 @@ This module adapts it in three measured ways (docs/benchmarks.md):
 1. Amount interpolation -- rank by modelled total cost at the amount
    actually sent, using each offer's fee curve, not by the USD 200
    league table. Ranking a USD 500 send by the USD 200 table costs a
-   mean 0.100pp of regret on Arab corridors (2023+, 785 corridor-
+   mean 0.103pp of regret on Arab corridors (2023+, 787 corridor-
    quarters); 10.3% of corridor-quarters lose more than 0.3pp.
 2. Total cost, never fee-only -- ranking by the explicit fee while
-   ignoring the FX margin costs a mean 0.893pp of regret; the margin
+   ignoring the FX margin costs a mean 0.914pp of regret; the margin
    is where the money hides.
 3. Constraint filtering before ranking -- the cheapest offer overall
    is not cash-pickup in 34% of Arab corridor-quarters; the cash
-   premium over the unconstrained cheapest averages 0.451pp. A ranking
+   premium over the unconstrained cheapest averages 0.450pp. A ranking
    that ignores the recipient's payout reality recommends a product
    the family cannot use.
 """

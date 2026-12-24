@@ -54,7 +54,7 @@ Cheapest-today ignores batching and the amount curve. Fixed batching
 ("always send quarterly") ignores that the gain varies by corridor
 and quarter -- in the 1,775-window backtest the optimal batch is
 1 month 39% of the time, 2 months 28%, 3 months 33% at lambda=0.5%/mo.
-Fee-only ranking loses 0.893pp to the hidden margin. SmaRT monitors;
+Fee-only ranking loses 0.914pp to the hidden margin. SmaRT monitors;
 it does not schedule. SARFWAZN's measured edge (docs/benchmarks.md):
 1.72% total cost+liquidity vs 2.64% monthly cheapest, 2.03% fixed
 quarterly batching, 5.29% corridor-average provider, on 1,775
