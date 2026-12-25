@@ -32,10 +32,13 @@ class Offer:
     """One provider product on one corridor in one snapshot.
 
     fee200 / fee500 are the explicit fee in USD at the two measured
-    amounts; margin is the FX margin as a fraction of the amount sent
-    (it can be negative when a provider prices inside the interbank
-    rate, which RPW does record). total_pct_200 is kept for auditing
-    against the published figure.
+    amounts; margin / margin500 are the FX margin as a fraction of
+    the amount sent at USD 200 / USD 500 (either can be negative when
+    a provider prices inside the interbank rate, which RPW does
+    record). margin500=None means "not measured separately" and falls
+    back to margin at every amount -- exactly the pre-0.3.0 model.
+    total_pct_200 / total_pct_500 are kept for auditing against the
+    published figures.
     """
 
     period: str
@@ -54,6 +57,7 @@ class Offer:
     margin: float = 0.0
     total_pct_200: float = 0.0
     total_pct_500: float = 0.0
+    margin500: float | None = None
 
     @property
     def corridor(self) -> str:
@@ -85,9 +89,32 @@ class Offer:
         slope = (self.fee500 - self.fee200) / 300.0
         return max(self.fee200 + slope * (amount - 200.0), 0.0)
 
+    def margin_at(self, amount: float) -> float:
+        """FX margin fraction at an arbitrary amount (0.3.0).
+
+        RPW measures the margin at both USD 200 and USD 500, and the
+        two differ for many providers; pre-0.3.0 SarfWazn kept only
+        the 200 margin, so modelled cost at the *measured* 500 point
+        generally missed the published total. Now: linear
+        interpolation between (200, margin) and (500, margin500),
+        endpoint-clamped outside [200, 500]. Clamping, not slope
+        extrapolation, because an unmeasured margin must not be
+        invented beyond the measured range -- the fee curve keeps its
+        documented slope extrapolation (a fee schedule's slope is
+        structural), but a margin is a pricing choice that can step
+        at tiers we cannot see. margin500=None (old files, unmeasured)
+        returns margin everywhere: byte-identical to 0.2.0.
+        """
+        if self.margin500 is None or amount <= 200.0:
+            return self.margin
+        if amount >= 500.0:
+            return self.margin500
+        t = (amount - 200.0) / 300.0
+        return self.margin + t * (self.margin500 - self.margin)
+
     def cost(self, amount: float) -> float:
         """Total cost in USD: explicit fee + FX margin on the amount."""
-        return self.fee(amount) + self.margin * amount
+        return self.fee(amount) + self.margin_at(amount) * amount
 
     def cost_pct(self, amount: float) -> float:
         return 100.0 * self.cost(amount) / amount
@@ -103,6 +130,8 @@ class Offer:
             "pickup_method": self.pickup_method, "speed": self.speed,
             "fee200": round(self.fee200, 4), "fee500": round(self.fee500, 4),
             "margin_pct": round(100 * self.margin, 4),
+            "margin500_pct": (None if self.margin500 is None
+                              else round(100 * self.margin500, 4)),
             "total_pct_200": round(self.total_pct_200, 4),
             "total_pct_500": round(self.total_pct_500, 4),
         }

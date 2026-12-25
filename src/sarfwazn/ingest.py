@@ -17,7 +17,10 @@ from .domain import Offer
 FIELDS = ["period", "source_code", "source_name", "dest_code", "dest_name",
           "firm", "firm_type", "pickup_method", "payment_instrument",
           "speed", "coverage", "fee200", "fee500", "margin",
-          "total_pct_200", "total_pct_500"]
+          "total_pct_200", "total_pct_500",
+          # 0.3.0: appended at the end so the pre-0.3.0 column order
+          # stays a prefix; old files without it still load.
+          "margin500"]
 
 
 def _clean(value):
@@ -57,6 +60,10 @@ def offer_from_rpw_row(row: dict) -> Offer | None:
         fee500=(total500 - margin500) * 5.0,
         margin=margin200 / 100.0,
         total_pct_200=total200, total_pct_500=total500,
+        # 0.3.0: keep the cc2 margin instead of discarding it --
+        # pre-0.3.0 modelled cost at 500 used the cc1 margin and
+        # generally missed the published total_pct_500.
+        margin500=margin500 / 100.0,
     )
 
 
@@ -76,6 +83,11 @@ def load_csv(path) -> list:
                 margin=float(row["margin"]),
                 total_pct_200=float(row["total_pct_200"]),
                 total_pct_500=float(row["total_pct_500"]),
+                # Optional since 0.3.0: absent/empty in old files ->
+                # None, which falls back to the single-margin model.
+                margin500=(float(row["margin500"])
+                           if row.get("margin500") not in (None, "")
+                           else None),
             ))
     return offers
 

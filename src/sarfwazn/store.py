@@ -51,7 +51,8 @@ class Store:
                 ("period", "source_code", "source_name", "dest_code", "dest_name",
                  "firm", "firm_type", "pickup_method", "payment_instrument",
                  "speed", "coverage", "fee200", "fee500", "margin",
-                 "total_pct_200", "total_pct_500")})) for o in offers])
+                 "total_pct_200", "total_pct_500", "margin500")}))
+            for o in offers])
         self.db.commit()
         self.audit("snapshot.add", f"{name} offers={len(offers)} fp={fingerprint}")
         return sid
