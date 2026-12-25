@@ -10,7 +10,8 @@ from sarfwazn.analytics import corridor_report, sdg_summary
 from sarfwazn.curve import cheapest, regret_report, smart_average
 from sarfwazn.domain import Constraints, Offer
 from sarfwazn.forecast import ewma, pick_by_forecast, pick_cheapest_last
-from sarfwazn.ingest import dedupe, load_csv, offer_from_rpw_row
+from sarfwazn.ingest import (dedupe, load_csv, load_json,
+                             offer_from_rpw_row, save_csv)
 from sarfwazn.report import arabic_sheet
 from sarfwazn.sarfwazn import (fixed_batch_baseline, monthly_baseline,
                                plan_schedule, split_send_gain)
@@ -243,3 +244,96 @@ def test_server_api_roundtrip(tmp_path):
             urllib.request.urlopen(req)
     finally:
         server.shutdown()
+
+
+# --- 0.3.0: amount-dependent FX margin (margin500) ---
+
+def offer_m500(margin=0.03, margin500=0.01, fee200=4.0, fee500=6.0):
+    return Offer(period="2025_3Q", source_code="SAU",
+                 source_name="Saudi Arabia", dest_code="YEM",
+                 dest_name="Yemen, Rep.", firm="M500", pickup_method="Cash",
+                 speed="Same day", coverage="High", fee200=fee200,
+                 fee500=fee500, margin=margin,
+                 total_pct_200=(fee200 + margin * 200) / 2,
+                 total_pct_500=(fee500 + (margin if margin500 is None
+                                          else margin500) * 500) / 5,
+                 margin500=margin500)
+
+
+def test_margin500_exact_at_both_measured_points():
+    o = offer_m500()  # margin 3% at 200, 1% at 500
+    assert o.cost_pct(200) == pytest.approx(o.total_pct_200)
+    assert o.cost_pct(500) == pytest.approx(o.total_pct_500)
+    # legacy single-margin model would have said (6 + 0.03*500)/5
+    assert o.cost_pct(500) != pytest.approx(4.2)
+
+
+def test_margin_at_interpolates_and_clamps():
+    o = offer_m500()
+    assert o.margin_at(200) == pytest.approx(0.03)
+    assert o.margin_at(350) == pytest.approx(0.02)   # midpoint
+    assert o.margin_at(500) == pytest.approx(0.01)
+    assert o.margin_at(50) == pytest.approx(0.03)    # clamped, no extrapolation
+    assert o.margin_at(5000) == pytest.approx(0.01)  # clamped
+
+
+def test_margin500_none_is_exactly_legacy():
+    legacy = offer_m500(margin500=None)
+    for amount in (10, 50, 200, 350, 500, 1000, 5000):
+        assert legacy.margin_at(amount) == legacy.margin
+        assert legacy.cost(amount) == pytest.approx(
+            legacy.fee(amount) + legacy.margin * amount)
+    assert legacy.to_dict()["margin500_pct"] is None
+    assert offer_m500().to_dict()["margin500_pct"] == pytest.approx(1.0)
+
+
+def test_rpw_row_keeps_cc2_margin():
+    row = {"period": "2025_3Q", "source_code": "SAU",
+           "source_name": "Saudi Arabia", "destination_code": "YEM",
+           "destination_name": "Yemen, Rep.", "firm": "X",
+           "firm_type": "MTO", "pickup method": "Cash",
+           "payment instrument": "Cash", "speed actual": "Same day",
+           "receiving network coverage": "High",
+           "cc1 total cost %": 5.0, "cc2 total cost %": 2.2,
+           "cc1 fx margin": 3.0, "cc2 fx margin": 1.0}
+    o = offer_from_rpw_row(row)
+    assert o.margin == pytest.approx(0.03)
+    assert o.margin500 == pytest.approx(0.01)
+    assert o.cost_pct(200) == pytest.approx(5.0)
+    assert o.cost_pct(500) == pytest.approx(2.2)
+
+
+def test_csv_roundtrip_new_and_old_format(tmp_path):
+    new = tmp_path / "new.csv"
+    save_csv([offer_m500(), offer_m500(margin500=None)], new)
+    loaded = load_csv(new)
+    assert loaded[0].margin500 == pytest.approx(0.01)
+    assert loaded[0].cost_pct(500) == pytest.approx(2.2)
+    assert loaded[1].margin500 is None  # empty cell -> fallback
+    # old-format file (no margin500 column) still loads, legacy model
+    old = tmp_path / "old.csv"
+    old.write_text(
+        "period,source_code,source_name,dest_code,dest_name,firm,"
+        "firm_type,pickup_method,payment_instrument,speed,coverage,"
+        "fee200,fee500,margin,total_pct_200,total_pct_500\n"
+        "2025_3Q,SAU,Saudi Arabia,YEM,Yemen,X,,Cash,,Same day,High,"
+        "4.0,6.0,0.03,5.0,2.2\n", encoding="utf-8")
+    (o,) = load_csv(old)
+    assert o.margin500 is None
+    assert o.cost(500) == pytest.approx(6.0 + 0.03 * 500)  # 0.2.0 behaviour
+
+
+def test_json_roundtrip_margin500_optional(tmp_path):
+    base = {"period": "2025_3Q", "source_code": "SAU",
+            "source_name": "Saudi Arabia", "dest_code": "YEM",
+            "dest_name": "Yemen", "firm": "X", "fee200": 4.0,
+            "fee500": 6.0, "margin": 0.03, "total_pct_200": 5.0,
+            "total_pct_500": 2.2}
+    p = tmp_path / "offers.json"
+    p.write_text(json.dumps([base, {**base, "margin500": 0.01},
+                             {**base, "margin500": None}]),
+                 encoding="utf-8")
+    a, b, c = load_json(p)
+    assert a.margin500 is None and c.margin500 is None
+    assert b.margin500 == pytest.approx(0.01)
+    assert b.cost_pct(500) == pytest.approx(2.2)
