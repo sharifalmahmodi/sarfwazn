@@ -46,6 +46,41 @@ price λ is a household parameter, swept in the backtest
 in `docs/dedupe-pareto.json` (reproduce:
 `scripts/dedupe_benchmark.py --xlsx <rpw workbook>`).*
 
+### 0.3.0 — amount-dependent FX margin
+
+RPW measures the FX margin at both $200 and $500; pre-0.3.0 SarfWazn
+kept only the $200 margin, so modelled cost at the *measured* $500
+point generally missed the published total whenever a provider's
+margin differed by amount. Measured on the shipped 2025Q3 snapshot
+(5,758 offers; pre-registered bars, `scripts/margin_curve_benchmark.py`,
+`docs/margin-curve.json`): the margin differs by amount for 3.37% of
+offers — a concentrated tail, not a broad shift (median error
+0.00pp). Legacy modelled cost at $500 was off by >0.1pp for 2.52% of
+offers and >0.5pp for 1.41% (max 3.01pp; Arab corridors 0.21% /
+0.00%), and flipped the cheapest-at-$500 choice in 0.87% of 345
+corridors (mean regret 0.0022pp, max 0.63pp; Arab corridors: no
+flips). Of the pre-registered materiality bars, only the >0.5pp
+share bar tripped; the >0.1pp-share and flip/regret bars did not —
+printed, not hidden. 0.3.0 carries `margin500` (interpolated between
+$200–$500, endpoint-clamped outside; no extrapolation of an
+unmeasured margin), making modelled cost exact at both measured
+points (max error <0.0001pp at $500 on the snapshot) while cost at
+$200 is unchanged offer-by-offer and offers/files without
+`margin500` behave exactly as 0.2.0.
+
+Honest limit: only the shipped snapshot was measured this round. The
+full-panel headline evaluation above was **not** re-run; numbers
+anchored at $200 are unaffected in principle, but any headline priced
+at amounts ≠ $200 (schedule batching, $500 regret, cheapest-by-amount)
+could move under the fix — the Arab snapshot subset suggests the
+effect is small there, but that is not a full-panel measurement and
+the table above remains the 0.2.0 measurement until re-run.
+
+![Margin-curve benchmark, shipped 2025Q3 snapshot](docs/screenshots/05-margin-curve.png)
+*Screenshot 05 is a labelled rendering of the real benchmark output
+in `docs/margin-curve.json` (reproduce:
+`scripts/margin_curve_benchmark.py`).*
+
 ## Why this exists
 
 Remittances are a lifeline measured in hundreds of billions of

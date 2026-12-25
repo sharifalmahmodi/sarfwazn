@@ -1,4 +1,24 @@
 # Changelog
+## 0.3.0 — 2026-12-25
+Amount-dependent FX margin. RPW measures the FX margin at both
+USD 200 (cc1) and USD 500 (cc2); pre-0.3.0 ingest kept only the cc1
+margin, so modelled cost at the measured 500 point generally missed
+the published total_pct_500 whenever a provider's margin differed by
+amount, and amount-aware ranking/scheduling inherited the error.
+Measured on the shipped 2025Q3 snapshot (5,758 offers,
+pre-registered bars): margin differs by amount for 3.37% of offers;
+legacy cost at 500 off by >0.1pp for 2.52%, >0.5pp for 1.41%
+(max 3.01pp; Arab 0.21%/0.00%); cheapest-at-500 flipped in 0.87% of
+345 corridors (mean regret 0.0022pp; Arab none). Only the >0.5pp
+materiality bar tripped; the >0.1pp-share and flip/regret bars did
+not -- printed, not hidden. Offer now carries margin500 (None =
+legacy single-margin, exact 0.2.0 behaviour), interpolated between
+200 and 500 and endpoint-clamped outside (no extrapolation of an
+unmeasured margin); ingest stores the cc2 margin; CSV/JSON accept
+optional margin500, old files still load. After-fix max error at 500
+<0.0001pp on the snapshot; cost at 200 unchanged offer-by-offer.
+Full-panel headline evaluation NOT re-run this round (see README).
+scripts/margin_curve_benchmark.py + docs/margin-curve.json, 26 tests.
 ## 0.2.0 — 2026-12-24
 Pareto-preserving access-point dedupe. 0.1.0 kept only the row
 cheapest at USD 200 per firm/pickup/instrument before amount-aware
