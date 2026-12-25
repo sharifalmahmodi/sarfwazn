@@ -45,3 +45,17 @@ Known measurement limits: amount curve extrapolated beyond $500;
 liquidity lambda is a parameter, swept; no field pilot; RPW
 corridor set is policy-selected and Yemen coverage is thin
 (Saudi/UAE/US sources only in recent quarters).
+
+Margin curve (0.3.0): since 0.3.0 an offer carries both measured FX
+margins (margin at $200, margin500 at $500); margin_at interpolates
+linearly between them and endpoint-clamps outside [200, 500] (the fee
+curve keeps its slope extrapolation). Pre-0.3.0 the cc2 margin was
+discarded at ingest, so modelled cost at $500 missed the published
+total for the tail of providers whose margin differs by amount:
+on the shipped 2025Q3 snapshot, >0.5pp for 1.41% of 5,758 offers
+(max 3.01pp), cheapest-at-$500 flips in 0.87% of corridors
+(scripts/margin_curve_benchmark.py, docs/margin-curve.json;
+pre-registered bars, only the >0.5pp bar tripped). The full-panel
+headline evaluation above predates this fix and has not been re-run
+under it; $200-anchored figures are unaffected in principle,
+amounts != $200 could move.
