@@ -1,4 +1,23 @@
 # Changelog
+## 0.4.0 — 2026-12-25
+Strict request contract. Pre-0.4.0 every door coerced instead of
+validating and some coercions silently widened the request:
+max_speed_days=0 became unconstrained (`0 or inf`; ARE-EGY chose a
+2-day bank-account product at $12.00 where instant-only is $50.32),
+a typo'd pickup_method key was ignored (ARE-IND bank-account $18.48
+vs cash-only $31.36), needs=[] silently became a default year,
+pickup_methods="Cash" became a tuple of characters, and lam=-0.05
+reported a total cost of -$125.60 on USA-PHL. Measured on the shipped
+2025Q3 snapshot, pre-registered bars all tripped: legacy silently
+accepted or crashed unnamed on 19/28 reproduced invalid mutations;
+fixed refuses 30/30 by field name; valid controls unchanged. One
+strict parser (src/sarfwazn/request.py) now serves API/CLI/worker/SDK:
+absent = documented default, present-but-invalid = refused by name
+(HTTP 400 + field, CLI exit 3, worker failed-by-name, SDK pre-send);
+unknown keys refused; malformed JSON / bad job id are 400, not handler
+crashes. Headline backtest declared unchanged, not re-run.
+scripts/request_contract_benchmark.py + docs/request-contract.json,
+32 tests.
 ## 0.3.0 — 2026-12-25
 Amount-dependent FX margin. RPW measures the FX margin at both
 USD 200 (cc1) and USD 500 (cc2); pre-0.3.0 ingest kept only the cc1

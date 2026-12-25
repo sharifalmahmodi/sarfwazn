@@ -81,6 +81,37 @@ the table above remains the 0.2.0 measurement until re-run.
 in `docs/margin-curve.json` (reproduce:
 `scripts/margin_curve_benchmark.py`).*
 
+### 0.4.0 — strict request contract (no silent widening)
+
+Pre-0.4.0 every door (API/worker/CLI/SDK) coerced instead of
+validating, and some coercions silently *widened* the request.
+Measured on the shipped 2025Q3 snapshot (pre-registered bars,
+`scripts/request_contract_benchmark.py`, `docs/request-contract.json`;
+legacy column is a labelled 0.3.0 reproduction matched against live
+0.3.0 probes): `max_speed_days=0` became "unconstrained" (`0 or inf`)
+and on ARE-EGY chose a 2-day bank-account product ($12.00/yr plan)
+where instant-only costs $50.32; a typo'd `pickup_method` key was
+ignored and on ARE-IND chose a bank-account product ($18.48) where
+cash-only costs $31.36; a negative liquidity price (`lam=-0.05`)
+flipped the timing penalty's sign and reported a total cost of
+**-$125.60** on USA-PHL. Across a 30-mutation invalid grid the legacy
+doors silently accepted or crashed unnamed on 19/28 reproduced cases.
+0.4.0 routes every door through one strict parser
+(`src/sarfwazn/request.py`): absent fields keep documented defaults,
+present-but-invalid fields are refused by field name (HTTP 400 with
+`field`, CLI exit 3, worker job failed by name, SDK refuses before
+sending); unknown/typo keys are refused, never ignored;
+`max_speed_days=0` is a real constraint (honestly infeasible when no
+product arrives instantly); valid controls are unchanged. Headline
+backtest numbers above are unchanged and were **not** re-run this
+round — the fix only refuses requests that were previously
+misinterpreted. 32 tests.
+
+![Request-contract benchmark, shipped 2025Q3 snapshot](docs/screenshots/06-request-contract.png)
+*Screenshot 06 is a labelled rendering of the real benchmark output
+in `docs/request-contract.json` (reproduce:
+`scripts/request_contract_benchmark.py`).*
+
 ## Why this exists
 
 Remittances are a lifeline measured in hundreds of billions of
