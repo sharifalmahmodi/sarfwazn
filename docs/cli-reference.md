@@ -11,3 +11,9 @@
   API: GET / /health /metrics /api/snapshots /api/jobs;
   POST /api/plan /api/corridors /api/sdg /api/regret /api/savings.
   Optional Bearer token via SARFWAZN_TOKEN.
+
+Request contract (0.4.0): absent fields keep defaults; present-but-invalid
+fields are refused by field name -- CLI exit 3, HTTP 400 with `field`,
+worker job failed by name. Unknown/typo keys are refused, never ignored.
+`--max-speed-days 0` means only instant products (honestly infeasible if
+none qualify); `--lam` must be >= 0; amounts/months must be positive.

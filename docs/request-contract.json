@@ -1,0 +1,298 @@
+{
+  "snapshot_offers": 5758,
+  "b1_speed_zero": {
+    "corridor": "ARE-EGY",
+    "legacy_constraints": "unconstrained",
+    "legacy_total": 12.0,
+    "legacy_first_send": {
+      "firm": "DirectRemit (NBD)",
+      "speed": "2 days",
+      "pickup_method": "Bank account",
+      "amount": 200.0,
+      "penalty": 0.0
+    },
+    "fixed_speed_zero": {
+      "refused": "no feasible schedule under the given constraints/cap"
+    },
+    "instant_only_total": 50.32,
+    "instant_only_first_firm": "Western Union"
+  },
+  "b1_typo_pickup_key": {
+    "corridor": "ARE-IND",
+    "legacy_constraints": "unconstrained",
+    "legacy_first_send": {
+      "firm": "Emirates NBD",
+      "speed": "3-5 days",
+      "pickup_method": "Bank account",
+      "amount": 200.0,
+      "penalty": 0.0
+    },
+    "legacy_total": 18.48,
+    "cash_only_total": 31.36,
+    "fixed_typo": "refused_by_name: constraints: unknown key(s) ['pickup_method']; allowed: ['exclude_firms', 'firm_types', 'max_speed_days', 'min_coverage', 'pickup_methods']"
+  },
+  "b2_negative_lambda": {
+    "corridor": "USA-PHL",
+    "lam": -0.05,
+    "legacy_reported_total": -125.6,
+    "pure_send_cost_same_sends": -5.6
+  },
+  "b3_grid": {
+    "n": 30,
+    "legacy_reproduced_n": 28,
+    "legacy_accepted_or_unnamed": 19,
+    "fixed_refused_by_name": 30,
+    "cases": [
+      {
+        "kind": "plan",
+        "mutation": {
+          "lam": "-0.05"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "lam": "nan"
+        },
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "lam": "'0.005'"
+        },
+        "legacy": "unnamed_crash",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "lamda": "0.5"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {},
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {},
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {},
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {},
+        "legacy": "unnamed_crash",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {},
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {},
+        "legacy": "unnamed_crash",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "max_batch": "0"
+        },
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "max_batch": "2.5"
+        },
+        "legacy": "unnamed_crash",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "max_batch": "'3'"
+        },
+        "legacy": "unnamed_crash",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "cap": "-1"
+        },
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "cap": "nan"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "cap": "0"
+        },
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "constraints": "{'max_speed_days': -1}"
+        },
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "constraints": "{'max_speed_days': '1'}"
+        },
+        "legacy": "unnamed_crash",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "constraints": "{'pickup_methods': 'Cash'}"
+        },
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "constraints": "{'pickup_method': ['Cash']}"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "constraints": "{'min_coverage': 'Medium'}"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "constraints": "{'exclude_firms': 'Wise'}"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {},
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "plan",
+        "mutation": {
+          "snapshot_id": "'1'"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "sdg",
+        "mutation": {
+          "amount": "-200"
+        },
+        "legacy": "refused_generic",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "sdg",
+        "mutation": {
+          "amount": "nan"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "sdg",
+        "mutation": {
+          "amount": "'200'"
+        },
+        "legacy": "unnamed_crash",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "sdg",
+        "mutation": {
+          "amout": "200"
+        },
+        "legacy": "accepted",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "savings",
+        "mutation": {
+          "monthly_need": "-200"
+        },
+        "legacy": "not_reproduced",
+        "fixed": "refused_by_name"
+      },
+      {
+        "kind": "savings",
+        "mutation": {
+          "months": "2.5"
+        },
+        "legacy": "not_reproduced",
+        "fixed": "refused_by_name"
+      }
+    ]
+  },
+  "b4_controls": {
+    "USA-PHL": {
+      "legacy_total": 6.4,
+      "fixed_total": 6.4,
+      "sha256": "a83808e2f5568ccc"
+    },
+    "ARE-EGY": {
+      "legacy_total": 12.0,
+      "fixed_total": 12.0,
+      "sha256": "d92f56bd6fa4147a"
+    },
+    "ARE-IND": {
+      "legacy_total": 18.48,
+      "fixed_total": 18.48,
+      "sha256": "82dad0f837e72a60"
+    }
+  },
+  "bars": {
+    "B1_constraint_silently_dropped": true,
+    "B2_negative_lambda_below_pure_cost": true,
+    "B3_grid": true,
+    "B4_controls_unchanged": true
+  },
+  "headline_backtest_rerun": false
+}
