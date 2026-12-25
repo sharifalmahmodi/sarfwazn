@@ -337,3 +337,94 @@ def test_json_roundtrip_margin500_optional(tmp_path):
     assert a.margin500 is None and c.margin500 is None
     assert b.margin500 == pytest.approx(0.01)
     assert b.cost_pct(500) == pytest.approx(2.2)
+
+
+# --- 0.4.0: strict request contract (no silent widening) ---
+
+from sarfwazn.request import RequestContractError, parse_constraints
+
+
+def _store_with_offers():
+    store = Store(":memory:")
+    store.add_snapshot("test", OFFERS)
+    return store
+
+
+def test_speed_zero_is_a_real_constraint_not_unconstrained():
+    # Pre-0.4.0 `0 or inf` silently dropped max_speed_days=0.
+    c = parse_constraints({"max_speed_days": 0})
+    assert c.max_speed_days == 0
+    store = _store_with_offers()
+    with pytest.raises(ValueError, match="no feasible"):
+        run_job(store, "plan", {"corridor": "SAU-YEM", "needs": [200] * 12,
+                                "constraints": {"max_speed_days": 0}})
+
+
+def test_typo_constraint_key_refused_by_name():
+    store = _store_with_offers()
+    with pytest.raises(RequestContractError, match="pickup_method"):
+        run_job(store, "plan", {"corridor": "SAU-YEM", "needs": [200] * 12,
+                                "constraints": {"pickup_method": ["Cash"]}})
+    with pytest.raises(RequestContractError, match="pickup_methods"):
+        run_job(store, "plan", {"corridor": "SAU-YEM", "needs": [200] * 12,
+                                "constraints": {"pickup_methods": "Cash"}})
+
+
+def test_negative_lambda_and_invalid_plan_fields_refused():
+    store = _store_with_offers()
+    for payload, field in [
+            ({"lam": -0.05}, "lam"), ({"lam": float("nan")}, "lam"),
+            ({"needs": []}, "needs"), ({"needs": [200, float("nan")]}, "needs"),
+            ({"needs": [True] * 12}, "needs"), ({"max_batch": 0}, "max_batch"),
+            ({"max_batch": 2.5}, "max_batch"), ({"cap": 0}, "cap"),
+            ({"lamda": 0.5}, "lamda")]:
+        with pytest.raises(RequestContractError, match=field):
+            run_job(store, "plan",
+                    {"corridor": "SAU-YEM", "needs": [200] * 12, **payload})
+
+
+def test_valid_plan_unchanged_and_min_coverage_case_normalised():
+    store = _store_with_offers()
+    result = run_job(store, "plan", {"corridor": "SAU-YEM",
+                                     "needs": [200] * 12,
+                                     "constraints": {"min_coverage": "high"}})
+    assert result["constraints"] == "coverage>=High"
+    assert result["sarfwazn_total"] > 0
+    with pytest.raises(RequestContractError, match="min_coverage"):
+        parse_constraints({"min_coverage": "Medium"})
+
+
+def test_http_malformed_json_and_contract_refusal_are_400(tmp_path):
+    store = Store(str(tmp_path / "s.db"))
+    store.add_snapshot("test", OFFERS)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    try:
+        for data, field in [(b"{not json", "body"),
+                            (json.dumps({"corridor": "SAU-YEM",
+                                         "lam": -1}).encode(), "lam")]:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/plan", method="POST",
+                data=data, headers={"Content-Type": "application/json"})
+            with pytest.raises(urllib.error.HTTPError) as exc:
+                urllib.request.urlopen(req)
+            assert exc.value.code == 400
+            assert json.loads(exc.value.read())["field"] == field
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/jobs/abc")
+        assert exc.value.code == 400
+    finally:
+        server.shutdown()
+
+
+def test_cli_invalid_exits_3_named_and_sdk_refuses_empty_needs(capsys):
+    from sarfwazn.cli import main as cli_main
+    from sarfwazn.client import SarfWaznClient
+    with pytest.raises(SystemExit) as exc:
+        cli_main(["plan", "--offers", "examples/offers_2025q3.csv",
+                  "--corridor", "USA-PHL", "--lam", "-0.05"])
+    assert exc.value.code == 3
+    assert "lam" in capsys.readouterr().err
+    with pytest.raises(RequestContractError, match="needs"):
+        SarfWaznClient().plan("USA-PHL", needs=[])
