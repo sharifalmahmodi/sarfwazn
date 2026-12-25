@@ -156,7 +156,7 @@ class Constraints:
             return False
         if offer.firm in self.exclude_firms:
             return False
-        if self.min_coverage == "High" and offer.coverage.strip().lower() != "high":
+        if self.min_coverage.strip().lower() == "high" and offer.coverage.strip().lower() != "high":
             return False
         return True
 

@@ -64,6 +64,8 @@ from __future__ import annotations
 
 from .curve import filter_offers
 from .domain import Constraints, Offer, Send
+from .request import (RequestContractError, finite_number, parse_needs,
+                      whole_number)
 
 INF = float("inf")
 
@@ -88,11 +90,15 @@ def plan_schedule(needs, offers_by_month, lam: float = 0.005,
     lam: liquidity price per USD-month of timing deviation.
     Returns (total_objective, [Send, ...]).
     """
+    # 0.4.0 request contract: a negative lambda would flip the sign of
+    # the liquidity penalty and report a negative total cost; NaN needs
+    # used to pass `n <= 0` (comparisons are False) and poison the DP.
+    needs = parse_needs(needs)
+    lam = finite_number("lam", lam, minimum=0.0)
+    max_batch = whole_number("max_batch", max_batch, minimum=1)
+    if cap is not None:
+        cap = finite_number("cap", cap, minimum=0.0, exclusive_minimum=True)
     T = len(needs)
-    if T == 0:
-        return 0.0, []
-    if any(n <= 0 for n in needs):
-        raise ValueError("needs must be positive")
 
     def offers_at(month):
         if isinstance(offers_by_month, dict):
@@ -154,6 +160,9 @@ def monthly_baseline(needs, offers_by_month, constraints=None):
 def fixed_batch_baseline(needs, offers_by_month, batch: int = 3,
                          lam: float = 0.005, constraints=None):
     """Always batch exactly `batch` months (last batch may be shorter)."""
+    needs = parse_needs(needs)
+    batch = whole_number("batch", batch, minimum=1)
+    lam = finite_number("lam", lam, minimum=0.0)
     sends, total = [], 0.0
     i = 0
     while i < len(needs):
@@ -183,6 +192,13 @@ def split_send_gain(offers, amount: float, step: float = 50.0,
     is why SARFWAZN optimises over time instead of across providers.
     Returns gain in percentage points of `amount` (>= 0 by construction).
     """
+    amount = finite_number("amount", amount, minimum=0.0,
+                           exclusive_minimum=True)
+    step = finite_number("step", step, minimum=0.0, exclusive_minimum=True)
+    min_chunk = finite_number("min_chunk", min_chunk, minimum=0.0,
+                              exclusive_minimum=True)
+    if not offers:
+        raise RequestContractError("offers", "must be non-empty")
     units = int(round(amount / step))
     minu = int(round(min_chunk / step))
     dp = [INF] * (units + 1)

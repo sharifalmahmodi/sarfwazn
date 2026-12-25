@@ -11,6 +11,7 @@ from statistics import mean, median
 
 from .curve import corridor_average, smart_average
 from .domain import Constraints
+from .request import finite_number, whole_number
 from .ingest import group_by_corridor
 
 SDG_TARGET_PCT = 3.0
@@ -18,6 +19,8 @@ SDG_ELIMINATE_PCT = 5.0
 
 
 def corridor_report(offers, amount: float = 200.0) -> list:
+    amount = finite_number("amount", amount, minimum=0.0,
+                           exclusive_minimum=True)
     rows = []
     for corridor, group in sorted(group_by_corridor(offers).items()):
         first = group[0]
@@ -65,6 +68,9 @@ def savings_vs_average(offers, monthly_need: float = 200.0, months: int = 12,
     """What SARFWAZN scheduling saves a household vs paying the
     corridor-average provider monthly, on one corridor snapshot."""
     from .sarfwazn import monthly_baseline, plan_schedule
+    monthly_need = finite_number("monthly_need", monthly_need, minimum=0.0,
+                                 exclusive_minimum=True)
+    months = whole_number("months", months, minimum=1)
     needs = [monthly_need] * months
     total_need = sum(needs)
     avg_cost = corridor_average(offers, monthly_need) / 100 * total_need

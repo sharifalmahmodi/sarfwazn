@@ -5,32 +5,49 @@ import json
 
 from .analytics import corridor_report, savings_vs_average, sdg_summary
 from .curve import regret_report
-from .domain import Constraints
+from .request import (RequestContractError, check_payload_keys,
+                      finite_number, parse_common, parse_constraints,
+                      parse_needs, whole_number)
 from .sarfwazn import monthly_baseline, plan_schedule
 
-
-def _constraints(payload) -> Constraints:
-    c = payload.get("constraints") or {}
-    return Constraints(
-        pickup_methods=tuple(c.get("pickup_methods") or ()),
-        max_speed_days=c.get("max_speed_days") or float("inf"),
-        firm_types=tuple(c.get("firm_types") or ()),
-        exclude_firms=tuple(c.get("exclude_firms") or ()),
-        min_coverage=c.get("min_coverage") or "",
-    )
+# 0.4.0: unknown payload keys are refused by name. Pre-0.4.0 a typo
+# ("lamda", "need", "pickup_method") was silently ignored and the job
+# ran with defaults -- a different plan than the one requested.
+_JOB_KEYS = {
+    "plan": {"snapshot_id", "corridor", "needs", "lam", "max_batch",
+             "cap", "constraints"},
+    "corridors": {"snapshot_id", "corridor", "amount"},
+    "sdg": {"snapshot_id", "corridor", "amount"},
+    "regret": {"snapshot_id", "corridor", "amount"},
+    "savings": {"snapshot_id", "corridor", "monthly_need", "months",
+                "constraints"},
+}
 
 
 def run_job(store, kind, payload) -> dict:
-    offers = store.offers(payload.get("snapshot_id"), payload.get("corridor"))
+    if kind not in _JOB_KEYS:
+        raise ValueError(f"unknown job kind {kind!r}")
+    check_payload_keys(kind, payload, _JOB_KEYS[kind])
+    snapshot_id, corridor = parse_common(payload)
+    offers = store.offers(snapshot_id, corridor)
     if not offers:
         raise ValueError("no offers in snapshot/corridor")
-    constraints = _constraints(payload)
+    constraints = parse_constraints(payload.get("constraints"))
     if kind == "plan":
-        needs = payload.get("needs") or [200.0] * 12
+        # Absent needs = documented default year; present-but-empty is
+        # refused (pre-0.4.0 `or` silently substituted the default).
+        needs = (parse_needs(payload["needs"]) if "needs" in payload
+                 else [200.0] * 12)
+        lam = finite_number("lam", payload.get("lam", 0.005), minimum=0.0)
+        max_batch = whole_number("max_batch", payload.get("max_batch", 3),
+                                 minimum=1)
+        cap = payload.get("cap")
+        if cap is not None:
+            cap = finite_number("cap", cap, minimum=0.0,
+                                exclusive_minimum=True)
         total, sends = plan_schedule(
-            needs, offers, lam=payload.get("lam", 0.005),
-            max_batch=payload.get("max_batch", 3),
-            constraints=constraints, cap=payload.get("cap"))
+            needs, offers, lam=lam, max_batch=max_batch,
+            constraints=constraints, cap=cap)
         monthly, _ = monthly_baseline(needs, offers, constraints)
         return {
             "corridor": offers[0].corridor, "period": offers[0].period,
@@ -44,17 +61,21 @@ def run_job(store, kind, payload) -> dict:
             "note": "Planning estimate from published snapshot prices; "
                     "not a live quote. SarfWazn never holds or transmits money.",
         }
-    if kind == "corridors":
-        return {"corridors": corridor_report(offers, payload.get("amount", 200.0))}
-    if kind == "sdg":
-        return sdg_summary(offers, payload.get("amount", 200.0))
-    if kind == "regret":
-        return regret_report(offers, payload.get("amount", 500.0))
-    if kind == "savings":
-        return savings_vs_average(
-            offers, payload.get("monthly_need", 200.0),
-            payload.get("months", 12), constraints)
-    raise ValueError(f"unknown job kind {kind!r}")
+    if kind in ("corridors", "sdg", "regret"):
+        amount = finite_number(
+            "amount", payload.get("amount", 200.0 if kind != "regret" else 500.0),
+            minimum=0.0, exclusive_minimum=True)
+        if kind == "corridors":
+            return {"corridors": corridor_report(offers, amount)}
+        if kind == "sdg":
+            return sdg_summary(offers, amount)
+        return regret_report(offers, amount)
+    # savings
+    monthly_need = finite_number("monthly_need",
+                                 payload.get("monthly_need", 200.0),
+                                 minimum=0.0, exclusive_minimum=True)
+    months = whole_number("months", payload.get("months", 12), minimum=1)
+    return savings_vs_average(offers, monthly_need, months, constraints)
 
 
 def process_one(store) -> bool:
@@ -64,6 +85,11 @@ def process_one(store) -> bool:
     try:
         result = run_job(store, job["kind"], json.loads(job["payload"]))
         store.finish_job(job["id"], result, "done")
+    except RequestContractError as exc:
+        # Refused by field name; the job fails, it never silently runs
+        # with substituted defaults and it never stays 'running'.
+        store.finish_job(job["id"],
+                         {"error": str(exc), "field": exc.field}, "error")
     except Exception as exc:  # surfaced in job result, never swallowed
         store.finish_job(job["id"], {"error": str(exc)}, "error")
     return True

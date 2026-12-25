@@ -2,6 +2,9 @@
 import json
 import urllib.request
 
+from .request import (finite_number, parse_constraints, parse_needs,
+                      whole_number)
+
 
 class SarfWaznClient:
     def __init__(self, base_url="http://127.0.0.1:8766", token=None):
@@ -22,13 +25,27 @@ class SarfWaznClient:
 
     def plan(self, corridor, needs=None, lam=0.005, max_batch=3,
              constraints=None, cap=None):
-        return self._call("POST", "/api/plan", {
-            "corridor": corridor, "needs": needs or [200.0] * 12,
-            "lam": lam, "max_batch": max_batch,
-            "constraints": constraints or {}, "cap": cap})
+        # 0.4.0: validate before sending; needs=[] is refused, never
+        # silently replaced by the default year (pre-0.4.0 `or`).
+        body = {
+            "corridor": corridor,
+            "needs": parse_needs(needs) if needs is not None else [200.0] * 12,
+            "lam": finite_number("lam", lam, minimum=0.0),
+            "max_batch": whole_number("max_batch", max_batch, minimum=1),
+            "constraints": constraints or {},
+            "cap": (None if cap is None else
+                    finite_number("cap", cap, minimum=0.0,
+                                  exclusive_minimum=True)),
+        }
+        parse_constraints(body["constraints"])  # refuse typos client-side
+        return self._call("POST", "/api/plan", body)
 
     def sdg(self, amount=200.0):
-        return self._call("POST", "/api/sdg", {"amount": amount})
+        return self._call("POST", "/api/sdg", {
+            "amount": finite_number("amount", amount, minimum=0.0,
+                                    exclusive_minimum=True)})
 
     def corridors(self, amount=200.0):
-        return self._call("POST", "/api/corridors", {"amount": amount})
+        return self._call("POST", "/api/corridors", {
+            "amount": finite_number("amount", amount, minimum=0.0,
+                                    exclusive_minimum=True)})

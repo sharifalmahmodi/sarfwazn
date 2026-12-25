@@ -11,6 +11,7 @@ from .curve import regret_report
 from .domain import Constraints
 from .ingest import dedupe, load_csv
 from .report import arabic_sheet
+from .request import RequestContractError, finite_number, whole_number
 from .store import Store
 from .worker import run_job
 
@@ -25,13 +26,28 @@ def _offers(args):
 
 
 def _constraints(args) -> Constraints:
+    # 0.4.0: --max-speed-days 0 means "only instant", never unconstrained
+    # (pre-0.4.0 `or inf` silently dropped it).
     return Constraints(
         pickup_methods=tuple(args.pickup or ()),
-        max_speed_days=args.max_speed_days or float("inf"),
+        max_speed_days=(float("inf") if args.max_speed_days is None
+                        else finite_number("max_speed_days",
+                                           args.max_speed_days, minimum=0.0)),
     )
 
 
 def main(argv=None):
+    try:
+        return _main(argv)
+    except RequestContractError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(3)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(3)
+
+
+def _main(argv=None):
     parser = argparse.ArgumentParser(prog="sarfwazn", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -75,12 +91,21 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if args.cmd == "plan":
+        monthly = finite_number("monthly", args.monthly, minimum=0.0,
+                                exclusive_minimum=True)
+        months = whole_number("months", args.months, minimum=1)
+        lam = finite_number("lam", args.lam, minimum=0.0)
+        max_batch = whole_number("max_batch", args.max_batch, minimum=1)
+        cap = (None if args.cap is None else
+               finite_number("cap", args.cap, minimum=0.0,
+                             exclusive_minimum=True))
+        _constraints(args)  # validate --max-speed-days by name
         store = Store(":memory:")
         store.add_snapshot("cli", _offers(args))
         result = run_job(store, "plan", {
             "corridor": args.corridor,
-            "needs": [args.monthly] * args.months,
-            "lam": args.lam, "max_batch": args.max_batch, "cap": args.cap,
+            "needs": [monthly] * months,
+            "lam": lam, "max_batch": max_batch, "cap": cap,
             "constraints": {
                 "pickup_methods": args.pickup or [],
                 "max_speed_days": args.max_speed_days,
@@ -89,13 +114,19 @@ def main(argv=None):
         print(arabic_sheet(result) if args.arabic
               else json.dumps(result, ensure_ascii=False, indent=2))
     elif args.cmd == "corridors":
-        print(json.dumps(corridor_report(_offers(args), args.amount),
+        amount = finite_number("amount", args.amount, minimum=0.0,
+                               exclusive_minimum=True)
+        print(json.dumps(corridor_report(_offers(args), amount),
                          ensure_ascii=False, indent=2))
     elif args.cmd == "sdg":
-        print(json.dumps(sdg_summary(_offers(args), args.amount),
+        amount = finite_number("amount", args.amount, minimum=0.0,
+                               exclusive_minimum=True)
+        print(json.dumps(sdg_summary(_offers(args), amount),
                          ensure_ascii=False, indent=2))
     elif args.cmd == "regret":
-        print(json.dumps(regret_report(_offers(args), args.amount),
+        amount = finite_number("amount", args.amount, minimum=0.0,
+                               exclusive_minimum=True)
+        print(json.dumps(regret_report(_offers(args), amount),
                          ensure_ascii=False, indent=2))
     elif args.cmd == "ingest":
         store = Store(args.db)

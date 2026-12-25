@@ -23,6 +23,7 @@ This module adapts it in three measured ways (docs/benchmarks.md):
 from __future__ import annotations
 
 from .domain import Constraints, Offer
+from .request import finite_number, whole_number
 
 
 def filter_offers(offers, constraints: Constraints | None = None):
@@ -33,6 +34,8 @@ def filter_offers(offers, constraints: Constraints | None = None):
 
 def rank(offers, amount: float, constraints: Constraints | None = None):
     """Offers sorted by modelled total cost at `amount`, cheapest first."""
+    amount = finite_number("amount", amount, minimum=0.0,
+                           exclusive_minimum=True)
     return sorted(filter_offers(offers, constraints), key=lambda o: o.cost(amount))
 
 
@@ -48,6 +51,7 @@ def smart_average(offers, amount: float = 200.0, k: int = 3,
     With amount=200 and no constraints this reproduces the World Bank
     definition; other amounts/constraints are the SarfWazn adaptation.
     """
+    k = whole_number("k", k, minimum=1)
     ranked = rank(offers, amount, constraints)[:k]
     if not ranked:
         raise ValueError("no offers satisfy the constraints")
@@ -55,6 +59,8 @@ def smart_average(offers, amount: float = 200.0, k: int = 3,
 
 
 def corridor_average(offers, amount: float = 200.0) -> float:
+    amount = finite_number("amount", amount, minimum=0.0,
+                           exclusive_minimum=True)
     if not offers:
         raise ValueError("no offers")
     return sum(o.cost_pct(amount) for o in offers) / len(offers)
@@ -62,11 +68,15 @@ def corridor_average(offers, amount: float = 200.0) -> float:
 
 def fee_only_choice(offers, amount: float = 200.0):
     """The advertised-fee trap, kept as a measured baseline."""
+    amount = finite_number("amount", amount, minimum=0.0,
+                           exclusive_minimum=True)
     return min(offers, key=lambda o: o.fee_pct(amount)) if offers else None
 
 
 def regret_report(offers, amount: float = 500.0) -> dict:
     """How much each naive ranking loses against the amount-aware best."""
+    amount = finite_number("amount", amount, minimum=0.0,
+                           exclusive_minimum=True)
     best = cheapest(offers, amount)
     if best is None:
         raise ValueError("no offers")

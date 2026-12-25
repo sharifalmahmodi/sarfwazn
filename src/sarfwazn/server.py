@@ -71,7 +71,12 @@ def make_handler(store, token=None):
             if self.path == "/api/jobs":
                 return self._send(200, {"jobs": store.list_jobs(20)})
             if self.path.startswith("/api/jobs/"):
-                job = store.job(int(self.path.rsplit("/", 1)[1]))
+                try:
+                    job_id = int(self.path.rsplit("/", 1)[1])
+                except ValueError:
+                    return self._send(400, {"error": "job_id: must be a "
+                                            "whole number", "field": "job_id"})
+                job = store.job(job_id)
                 return self._send(200 if job else 404,
                                   job or {"error": "not found"})
             return self._send(404, {"error": "not found"})
@@ -79,8 +84,22 @@ def make_handler(store, token=None):
         def do_POST(self):
             if not self._auth_ok():
                 return self._send(401, {"error": "unauthorized"})
-            length = int(self.headers.get("Content-Length", 0))
-            body = json.loads(self.rfile.read(length) or b"{}")
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length < 0:
+                    raise ValueError
+            except ValueError:
+                return self._send(400, {"error": "Content-Length: must be "
+                                        "a non-negative whole number",
+                                        "field": "Content-Length"})
+            try:
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                return self._send(400, {"error": f"body: malformed JSON "
+                                        f"({exc})", "field": "body"})
+            if not isinstance(body, dict):
+                return self._send(400, {"error": "body: must be a JSON "
+                                        "object", "field": "body"})
             kinds = {"/api/plan": "plan", "/api/corridors": "corridors",
                      "/api/sdg": "sdg", "/api/regret": "regret",
                      "/api/savings": "savings"}
@@ -89,7 +108,10 @@ def make_handler(store, token=None):
                 process_one(store)
                 job = store.job(job_id)
                 result = json.loads(job["result"]) if job["result"] else {}
-                code = 200 if job["status"] == "done" else 422
+                # 0.4.0: contract refusals are 400 with the field named;
+                # other job failures stay 422.
+                code = (200 if job["status"] == "done"
+                        else 400 if "field" in result else 422)
                 return self._send(code, {"job_id": job_id, **result})
             return self._send(404, {"error": "not found"})
 
