@@ -112,6 +112,34 @@ misinterpreted. 32 tests.
 in `docs/request-contract.json` (reproduce:
 `scripts/request_contract_benchmark.py`).*
 
+### 0.5.0 — atomic job claim + HTTP integrity
+
+Pre-0.5.0 the server enqueued a job and then ran the *oldest*
+queued job, not the caller's: with one stale queued job ahead, a
+valid plan POST returned `422 {"job_id": 3}` with no result. Worse,
+workers selected-then-ran with no atomic claim over one unserialised
+SQLite connection — measured live on unmodified 0.4.0
+(pre-registered bars, `scripts/job_integrity_benchmark.py`,
+`docs/job-integrity.json`), 10 worker threads draining 30 jobs
+produced **88 job.finish audits**, sqlite
+InterfaceError/SystemError, and 8/30 jobs in error. The same probe
+found /metrics answering 200 without the Bearer token,
+`/api/jobs?limit=5` 404 and `/health?x=1` 401 (query strings broke
+routing), unbounded request bodies, unescaped console innerHTML,
+and no security headers. 0.5.0 claims jobs atomically by id
+(`UPDATE ... WHERE status='queued'`) under a store lock, runs
+exactly the caller's job, honours the token on /metrics, routes
+query strings, caps bodies at 5MB (413), escapes console rendering,
+compares tokens in constant time, and sends
+nosniff/DENY/no-referrer headers. Same probe after: stale-ahead POST
+200 with a clean-identical result, **30/30 unique finishes, 0
+errors**. Headline backtest declared unchanged, not re-run. 35 tests.
+
+![Job-integrity benchmark output](docs/screenshots/07-job-integrity.png)
+*Screenshot 07 is a labelled rendering of the real benchmark output
+in `docs/job-integrity.json` (reproduce:
+`scripts/job_integrity_benchmark.py`).*
+
 ## Why this exists
 
 Remittances are a lifeline measured in hundreds of billions of

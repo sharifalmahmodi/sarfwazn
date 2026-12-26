@@ -428,3 +428,99 @@ def test_cli_invalid_exits_3_named_and_sdk_refuses_empty_needs(capsys):
     assert "lam" in capsys.readouterr().err
     with pytest.raises(RequestContractError, match="needs"):
         SarfWaznClient().plan("USA-PHL", needs=[])
+
+
+# --- 0.5.0: atomic job claim + HTTP integrity ---
+def test_stale_queued_job_does_not_steal_caller_result(tmp_path):
+    # Regression: server enqueued then process_one() ran the OLDEST
+    # queued job, so a stale job ahead made a valid POST return its
+    # own still-queued job as 422 with no result.
+    store = Store(str(tmp_path / "s.db"))
+    store.add_snapshot("test", OFFERS)
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 make_handler(store, token="t"))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    try:
+        store.enqueue("plan", {"corridor": "XXX-YYY"})  # stale ahead
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/plan", method="POST",
+            data=json.dumps({"corridor": "SAU-YEM",
+                             "needs": [200] * 12}).encode(),
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer t"})
+        with urllib.request.urlopen(req) as r:
+            assert r.status == 200
+            body = json.loads(r.read())
+        assert body["sarfwazn_pct"] > 0 and body["sends"]
+    finally:
+        server.shutdown()
+
+
+def test_concurrent_workers_execute_each_job_once(tmp_path):
+    # Regression: no atomic claim + unserialised shared connection:
+    # 10 threads / 30 jobs gave 88 finishes and sqlite errors.
+    from sarfwazn.worker import process_one
+    store = Store(str(tmp_path / "c.db"))
+    store.add_snapshot("test", OFFERS)
+    ids = [store.enqueue("plan", {"corridor": "SAU-YEM",
+                                  "needs": [200] * 12})
+           for _ in range(30)]
+    errors = []
+
+    def drain():
+        try:
+            while process_one(store):
+                pass
+        except Exception as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=drain) for _ in range(10)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
+    assert all(store.job(i)["status"] == "done" for i in ids)
+    with store.lock:
+        finishes = [r["detail"] for r in store.db.execute(
+            "SELECT detail FROM audit WHERE action='job.finish'")]
+    assert len(finishes) == len(set(finishes)) == 30
+    # Claiming a finished job is a no-op, never a re-execution.
+    assert process_one(store, ids[0]) is False
+
+
+def test_metrics_auth_query_routing_and_body_cap(tmp_path):
+    store = Store(str(tmp_path / "m.db"))
+    store.add_snapshot("test", OFFERS)
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 make_handler(store, token="t"))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    try:
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics")
+        assert e.value.code == 401
+        with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/health?x=1") as r:
+            assert r.status == 200
+            assert r.headers["X-Content-Type-Options"] == "nosniff"
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/jobs?limit=5",
+            headers={"Authorization": "Bearer t"})
+        with urllib.request.urlopen(req) as r:
+            assert r.status == 200
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/plan", method="POST",
+            data=json.dumps({"corridor": "SAU-YEM", "needs": [200] * 12,
+                             "pad": "x" * 6_000_000}).encode(),
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer t"})
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req)
+        assert e.value.code == 413
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/") as r:
+            console = r.read().decode()
+        assert "${x.name}" not in console and "esc(x.name)" in console
+    finally:
+        server.shutdown()

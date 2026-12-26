@@ -78,8 +78,13 @@ def run_job(store, kind, payload) -> dict:
     return savings_vs_average(offers, monthly_need, months, constraints)
 
 
-def process_one(store) -> bool:
-    job = store.next_job()
+def process_one(store, job_id=None) -> bool:
+    # 0.5.0: atomic claim. With job_id, runs exactly that job (the
+    # HTTP caller gets its own result even if stale queued jobs sit
+    # ahead of it); without, claims the oldest queued. A job already
+    # claimed/finished by another worker returns False, never a
+    # duplicate execution.
+    job = store.claim_job(job_id)
     if job is None:
         return False
     try:

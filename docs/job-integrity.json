@@ -1,0 +1,56 @@
+{
+ "version": "0.5.0",
+ "legacy_0_4_0_measured_live": {
+  "stale_ahead_valid_post": [
+   422,
+   "{\"job_id\": 3}"
+  ],
+  "concurrent_10_threads_30_jobs": {
+   "finish_audits": 88,
+   "unique_finished": 42,
+   "errors": [
+    "SystemError",
+    "InterfaceError",
+    "InterfaceError"
+   ],
+   "statuses": {
+    "done": 22,
+    "error": 8
+   }
+  },
+  "metrics_no_token": 200,
+  "jobs_query": 404,
+  "health_query": 401,
+  "oversized_6mb": "read unbounded (422 from queue interference)",
+  "console_unescaped_innerhtml": true,
+  "security_headers": null
+ },
+ "fixed": {
+  "clean_plan_status": 200,
+  "clean_sarfwazn_pct": 3.583,
+  "stale_ahead_valid_post": 200,
+  "stale_ahead_sarfwazn_pct": 3.583,
+  "metrics_no_token": 401,
+  "jobs_query": 200,
+  "health_query": 200,
+  "oversized_6mb": 413,
+  "console_unescaped_innerhtml": false,
+  "security_headers": {
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "DENY",
+   "Referrer-Policy": "no-referrer"
+  },
+  "concurrent_10_threads_30_jobs": {
+   "finish_audits": 30,
+   "unique_finished": 30,
+   "errors": [],
+   "statuses": {
+    "done": 30,
+    "error": 0,
+    "queued": 0,
+    "running": 0
+   }
+  }
+ },
+ "headline_backtest": "declared unchanged, not re-run"
+}
