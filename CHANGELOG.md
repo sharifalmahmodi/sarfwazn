@@ -1,4 +1,24 @@
 # Changelog
+## 0.5.0 — 2026-12-26
+Atomic job claim + HTTP integrity. Pre-0.5.0 the server enqueued a
+job then `process_one()` ran the *oldest* queued job, so a stale
+queued job ahead made a valid POST return its own still-queued job
+as 422 with no result; and with no atomic claim or store lock, 10
+worker threads draining 30 jobs produced 88 job.finish audits,
+sqlite InterfaceError/SystemError, and 8/30 jobs in error (measured
+live on unmodified 0.4.0, pre-registered bars). Also: /metrics
+bypassed the Bearer token, query strings 404'd valid routes, request
+bodies were unbounded, the console injected snapshot names via
+unescaped innerHTML, auth used `==`, and no security headers were
+sent. Fix: claim-by-id (`UPDATE ... WHERE status='queued'`) under a
+store lock serialising the shared connection, caller runs exactly
+its own job, metrics honours the token, query-string routing, 5MB
+body cap (413), escaped console rendering, constant-time auth,
+nosniff/DENY/no-referrer headers. Same probe after: stale-ahead POST
+200 with clean-identical result, 30/30 unique finishes, 0 errors.
+Headline backtest declared unchanged, not re-run.
+scripts/job_integrity_benchmark.py + docs/job-integrity.json,
+screenshot 07, 35 tests.
 ## 0.4.0 — 2026-12-25
 Strict request contract. Pre-0.4.0 every door coerced instead of
 validating and some coercions silently widened the request:
