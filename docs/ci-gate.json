@@ -1,0 +1,80 @@
+{
+  "legacy_0_5_0_measured_live": {
+    "gate": "invalid choice, exit 2",
+    "action_yml": "absent",
+    "sdg_exit_on_snapshot": 0
+  },
+  "fixture": "94 real 2025Q3 RPW offers, 8 corridors; regressed = derived SAU-YEM margin +3pp, others -0.1pp (labelled)",
+  "passing": {
+    "amount": 200.0,
+    "common_corridors": 8,
+    "added_corridors": [],
+    "removed_corridors": [],
+    "mean_smart_baseline_pct": 2.545,
+    "mean_smart_candidate_pct": 2.545,
+    "worst_corridor": "ARE-EGY",
+    "worst_corridor_delta_pp": 0.0,
+    "above5_share_baseline_pct": 0.0,
+    "above5_share_candidate_pct": 0.0,
+    "corridor_deltas_pp": {
+      "ARE-EGY": 0.0,
+      "ARE-YEM": 0.0,
+      "JOR-EGY": 0.0,
+      "KWT-EGY": 0.0,
+      "SAU-EGY": 0.0,
+      "SAU-YEM": 0.0,
+      "USA-EGY": 0.0,
+      "USA-YEM": 0.0
+    },
+    "limits": {
+      "max_mean_smart_increase_pp": 0.1,
+      "max_corridor_smart_increase_pp": 0.5,
+      "max_above5_share_increase_pp": 1.0
+    },
+    "violations": [],
+    "passed": true
+  },
+  "regressed": {
+    "amount": 200.0,
+    "common_corridors": 8,
+    "added_corridors": [],
+    "removed_corridors": [],
+    "mean_smart_baseline_pct": 2.545,
+    "mean_smart_candidate_pct": 2.833,
+    "worst_corridor": "SAU-YEM",
+    "worst_corridor_delta_pp": 3.0,
+    "above5_share_baseline_pct": 0.0,
+    "above5_share_candidate_pct": 12.5,
+    "corridor_deltas_pp": {
+      "ARE-EGY": -0.1,
+      "ARE-YEM": -0.1,
+      "JOR-EGY": -0.1,
+      "KWT-EGY": -0.1,
+      "SAU-EGY": -0.1,
+      "SAU-YEM": 3.0,
+      "USA-EGY": -0.1,
+      "USA-YEM": -0.1
+    },
+    "limits": {
+      "max_mean_smart_increase_pp": 0.1,
+      "max_corridor_smart_increase_pp": 0.5,
+      "max_above5_share_increase_pp": 1.0
+    },
+    "violations": [
+      "mean SmaRT 2.545% -> 2.833% (+0.288pp > 0.1pp allowed)",
+      "corridor SAU-YEM SmaRT 2.333% -> 5.333% (+3.000pp > 0.5pp allowed)",
+      "share of corridors above SDG 5% 0.0% -> 12.5% (+12.5pp > 1pp allowed)"
+    ],
+    "passed": false
+  },
+  "cli": {
+    "pass": {
+      "exit": 0,
+      "output": "common corridors: 8 (added none, removed none)\nmean SmaRT: 2.545% -> 2.545%\nworst corridor: ARE-EGY +0.000pp\nabove SDG 5%: 0.0% -> 0.0%\nPASS: no corridor-cost regression beyond limits"
+    },
+    "regressed": {
+      "exit": 1,
+      "output": "common corridors: 8 (added none, removed none)\nmean SmaRT: 2.545% -> 2.833%\nworst corridor: SAU-YEM +3.000pp\nabove SDG 5%: 0.0% -> 12.5%\nFAIL: corridor-cost regression\n  - mean SmaRT 2.545% -> 2.833% (+0.288pp > 0.1pp allowed)\n  - corridor SAU-YEM SmaRT 2.333% -> 5.333% (+3.000pp > 0.5pp allowed)\n  - share of corridors above SDG 5% 0.0% -> 12.5% (+12.5pp > 1pp allowed)"
+    }
+  }
+}
