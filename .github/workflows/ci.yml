@@ -14,3 +14,17 @@ jobs:
       - run: pip install pytest && pip install .
       - run: python -m pytest tests -q
       - run: sarfwazn --help
+  corridor-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          baseline: examples/ci-gate/baseline.csv
+          candidate: examples/ci-gate/candidate-pass.csv
+      - name: regressed snapshot must fail the gate
+        shell: bash
+        run: |
+          if sarfwazn gate --baseline examples/ci-gate/baseline.csv --candidate examples/ci-gate/candidate-regressed.csv; then
+            echo "gate unexpectedly passed a regressed snapshot"; exit 1
+          fi
