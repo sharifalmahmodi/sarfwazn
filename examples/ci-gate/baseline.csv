@@ -1,0 +1,95 @@
+period,source_code,source_name,dest_code,dest_name,firm,firm_type,pickup_method,payment_instrument,speed,coverage,fee200,fee500,margin,total_pct_200,total_pct_500
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,5.720000000000001,5.699999999999999,0.0184,4.7,2.98
+2025_3Q,ARE,United Arab Emirates,YEM,"Yemen, Rep.",Western Union,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,8.3,8.599999999999998,0.011000000000000001,5.25,2.82
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Wise,Money Transfer Operator,Bank account,Credit card,3-5 days,Medium,18.82,32.400000000000006,0.0001,9.42,6.49
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Wise,Money Transfer Operator,Bank account,Debit card,3-5 days,Medium,18.080000000000002,30.55,0.0001,9.05,6.12
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Al Ansari,Money Transfer Operator,Bank account,Bank account transfer,2 days,Medium,4.9,4.9,0.0052,2.97,1.5
+2025_3Q,ARE,United Arab Emirates,YEM,"Yemen, Rep.",Al Ansari,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,8.240000000000002,8.249999999999993,0.1859,22.71,20.24
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Al Ansari,Money Transfer Operator,Cash,Cash,Same day,High,5.3,5.300000000000001,0.0052,3.17,1.58
+2025_3Q,ARE,United Arab Emirates,YEM,"Yemen, Rep.",Al Fardan Exchange,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,8.16,8.149999999999999,0.0083,4.91,2.46
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Dahabshiil,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,7.140000000000001,7.149999999999999,0.0083,4.4,2.26
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",DirectRemit (NBD),Bank,Bank account,Bank account transfer,2 days,Medium,0.0,0.0,0.005,0.5,0.5
+2025_3Q,ARE,United Arab Emirates,YEM,"Yemen, Rep.",Dahabshiil,Money Transfer Operator,Cash,Cash,Less than one hour,Low,4.28,11.45,0.0083,2.97,3.12
+2025_3Q,ARE,United Arab Emirates,YEM,"Yemen, Rep.",Lari,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,8.24,10.0,0.0083,4.95,2.83
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Lari,Money Transfer Operator,Bank account,Bank account transfer,2 days,Medium,4.28,4.299999999999999,0.0052,2.66,1.38
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",MoneyGram,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,5.72,5.700000000000001,0.0083,3.69,1.97
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Wall St Exchange,Money Transfer Operator,Bank account,Bank account transfer,2 days,Medium,4.279999999999999,4.300000000000001,0.006999999999999999,2.84,1.56
+2025_3Q,ARE,United Arab Emirates,YEM,"Yemen, Rep.",Wall St Exchange,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,7.140000000000001,7.149999999999999,0.0083,4.4,2.26
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Bank account transfer,Less than one hour,Medium,2.1399999999999997,2.1499999999999995,0.0131,2.38,1.74
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Al Fardan Exchange,Money Transfer Operator,Bank account,Bank account transfer,2 days,Medium,4.8999999999999995,4.9,0.0006,2.51,1.04
+2025_3Q,ARE,United Arab Emirates,EGY,"Egypt, Arab Rep.",Al Fardan Exchange,Money Transfer Operator,Cash,Cash,Same day,High,4.8999999999999995,4.9,0.0006,2.51,1.04
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Al Raya Office for Exchange,Money Transfer Operator,Cash,Cash,Next day,High,5.72,5.700000000000001,0.0014000000000000002,3.0,1.28
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Abu Skeikha Exchange,Money Transfer Operator,Cash,Cash,Next day,Low,2.8600000000000003,2.8500000000000005,0.0042,1.85,0.99
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Al Aman Office for Exchange,Money Transfer Operator,Cash,Cash,Same day,High,5.0,4.999999999999999,0.0014000000000000002,2.64,1.14
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Hamza Office for Exchange,Money Transfer Operator,Cash,Cash,Same day,High,2.86,2.8499999999999996,0.0028000000000000004,1.71,0.85
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Al Saudi Office for Exchange,Money Transfer Operator,Cash,Cash,Same day,High,4.279999999999999,4.3,0.0014000000000000002,2.28,1.0
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Al Hindi and Al Sadat Office for Exchange,Money Transfer Operator,Cash,Cash,Same day,High,2.8600000000000003,2.8500000000000005,0.0042,1.85,0.99
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Alaweneh Exchange,Money Transfer Operator,Cash,Cash,Same day,High,5.0,5.0,0.0028000000000000004,2.78,1.28
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Cash,Same day,Medium,2.8600000000000003,2.8500000000000005,0.0042,1.85,0.99
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Arab Bank,Bank,Bank account,Bank account transfer,3-5 days,Medium,8.58,8.55,0.0,4.29,1.71
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",MoneyGram,Money Transfer Operator,Cash,Cash,Same day,Medium,2.8600000000000003,2.8499999999999996,0.0014000000000000002,1.57,0.71
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Musharbash Exchange,Money Transfer Operator,Cash,Cash,Same day,High,2.8600000000000003,2.8500000000000005,-0.0014000000000000002,1.29,0.43
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",All Alami Exchange,Money Transfer Operator,Cash,Cash,Next day,High,5.0,5.0,0.0042,2.92,1.42
+2025_3Q,JOR,Jordan,EGY,"Egypt, Arab Rep.",Al Salam Exchange,Money Transfer Operator,Cash,Cash,Same day,High,2.8600000000000003,2.8500000000000005,0.0042,1.85,0.99
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Al Mulla Exchange,Money Transfer Operator,Bank account,Bank account transfer,Next day,High,4.62,5.0,0.0052,2.83,1.52
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,3.84,4.149999999999999,0.0245,4.37,3.28
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Al Muzaini Exchange,Money Transfer Operator,Cash,Cash,Same day,High,5.380000000000001,5.8500000000000005,0.011399999999999999,3.83,2.31
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Al Muzaini Exchange,Money Transfer Operator,Bank account,Cash,Same day,High,5.380000000000001,5.8500000000000005,0.011399999999999999,3.83,2.31
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Lulu Money,Money Transfer Operator,Bank account,Debit card,Same day,Medium,4.62,5.0,0.0108,3.39,2.08
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Lulu Money,Money Transfer Operator,Cash,Cash,Same day,Medium,4.620000000000001,5.000000000000001,0.011399999999999999,3.45,2.14
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Lulu Money,Money Transfer Operator,Cash,Debit card,Same day,Medium,4.62,5.0,0.0108,3.39,2.08
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Lulu Money,Money Transfer Operator,Bank account,Cash,Same day,Medium,4.620000000000001,5.000000000000001,0.011399999999999999,3.45,2.14
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Al Mulla Exchange,Money Transfer Operator,Cash,Bank account transfer,Same day,High,4.62,5.0,0.0085,3.16,1.85
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Al Mulla Exchange,Money Transfer Operator,Cash,Cash,Same day,High,4.619999999999999,4.999999999999999,0.0105,3.36,2.05
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Al Mulla Exchange,Money Transfer Operator,Bank account,Cash,Same day,High,4.619999999999999,4.999999999999999,0.0105,3.36,2.05
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Bahrain Exchange Company,Money Transfer Operator,Cash,Bank account transfer,Same day,High,4.62,4.999999999999999,0.0064,2.95,1.64
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Bahrain Exchange Company,Money Transfer Operator,Bank account,Cash,Same day,Medium,4.62,5.0,0.011200000000000002,3.43,2.12
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Bahrain Exchange Company,Money Transfer Operator,Cash,Debit card,Same day,High,4.62,4.999999999999999,0.0064,2.95,1.64
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Aman Exchange,Money Transfer Operator,Cash,Bank account transfer,Same day,Low,4.62,4.999999999999999,0.0063,2.94,1.63
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Aman Exchange,Money Transfer Operator,Cash,Cash,Same day,Low,4.62,4.999999999999999,0.0067,2.98,1.67
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Aman Exchange,Money Transfer Operator,Bank account,Bank account transfer,Same day,Low,4.62,4.999999999999999,0.0063,2.94,1.63
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Aman Exchange,Money Transfer Operator,Bank account,Cash,Same day,Low,4.62,4.999999999999999,0.0067,2.98,1.67
+2025_3Q,KWT,Kuwait,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,3.84,4.15,0.0229,4.21,3.12
+2025_3Q,SAU,Saudi Arabia,YEM,"Yemen, Rep.",MoneyGram,Money Transfer Operator,Cash,Cash,Same day,Medium,4.6,4.6000000000000005,0.0,2.3,0.92
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",MoneyGram,Money Transfer Operator,Cash,Cash,Same day,Medium,4.3,4.300000000000001,0.0073,2.88,1.59
+2025_3Q,SAU,Saudi Arabia,YEM,"Yemen, Rep.",STC Pay,Money Transfer Operator,Cash,Mobile money,Less than one hour,High,4.6,4.6000000000000005,0.0,2.3,0.92
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",STC Pay,Money Transfer Operator,Bank account,Mobile money,Less than one hour,High,4.6,4.6000000000000005,0.0095,3.25,1.87
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",STC Pay,Money Transfer Operator,Cash,Mobile money,Less than one hour,High,4.6,4.6000000000000005,0.011399999999999999,3.44,2.06
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",Al-Rajhi Bank,Bank,Bank account,Cash,Same day,Medium,20.0,20.049999999999997,0.0042,10.42,4.43
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",TeleMoney,Money Transfer Operator,Cash,Cash,Less than one hour,High,5.219999999999999,5.25,0.0141,4.02,2.46
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",Fawri,Money Transfer Operator,Bank account,Cash,Same day,High,4.26,4.3,0.0064,2.77,1.5
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",Fawri,Money Transfer Operator,Bank account,Bank account transfer,Same day,High,4.26,4.300000000000001,0.005,2.63,1.36
+2025_3Q,SAU,Saudi Arabia,YEM,"Yemen, Rep.",Fawri,Money Transfer Operator,Bank account,Bank account transfer,Same day,Low,4.8,4.8,0.0,2.4,0.96
+2025_3Q,SAU,Saudi Arabia,YEM,"Yemen, Rep.",Fawri,Money Transfer Operator,Bank account,Cash,Same day,Low,4.8,4.8,0.0,2.4,0.96
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",Bank Albilad,Bank,Bank account,Bank account transfer,Same day,Medium,20.0,20.049999999999997,0.005,10.5,4.51
+2025_3Q,SAU,Saudi Arabia,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,5.22,5.249999999999999,0.0083,3.44,1.88
+2025_3Q,SAU,Saudi Arabia,YEM,"Yemen, Rep.",Fawri,Money Transfer Operator,Cash,Bank account transfer,Same day,Medium,4.8,4.8,0.0,2.4,0.96
+2025_3Q,SAU,Saudi Arabia,YEM,"Yemen, Rep.",Fawri,Money Transfer Operator,Cash,Cash,Same day,Medium,4.8,4.8,0.0,2.4,0.96
+2025_3Q,SAU,Saudi Arabia,YEM,"Yemen, Rep.",Western Union,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,5.22,5.25,0.0,2.61,1.05
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Bank account,Bank account transfer,6 days or more,Medium,2.0,2.0000000000000018,0.0209,3.09,2.49
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Bank account,Credit card,3-5 days,Medium,4.0,4.000000000000002,0.0209,4.09,2.89
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Wise,Money Transfer Operator,Bank account,Bank account transfer,Next day,High,9.58,12.5,0.0002,4.81,2.52
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Wise,Money Transfer Operator,Bank account,Credit card,Next day,High,21.48,42.25000000000001,0.0002,10.76,8.47
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Wise,Money Transfer Operator,Bank account,Debit card,Next day,High,11.72,17.8,0.0002,5.88,3.58
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",MoneyGram,Money Transfer Operator,Cash,Debit card,Less than one hour,High,6.0,9.0,0.0,3.0,1.8
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",MoneyGram,Money Transfer Operator,Cash,Credit card,Less than one hour,Medium,12.0,22.5,0.0,6.0,4.5
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",MoneyGram,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,6.0,9.0,0.0,3.0,1.8
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",MoneyGram,Money Transfer Operator,Cash,Bank account transfer,3-5 days,Medium,4.0,4.0,0.0,2.0,0.8
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Ria,Money Transfer Operator,Cash,Credit card,Less than one hour,Medium,10.0,18.0,0.0182,6.82,5.42
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Ria,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,3.8999999999999995,3.899999999999999,0.0183,3.78,2.61
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Ria,Money Transfer Operator,Cash,Bank account transfer,3-5 days,Medium,1.9,1.9000000000000006,0.0182,2.77,2.2
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Walmart2World,Money Transfer Operator,Cash,Credit card,Less than one hour,Medium,12.0,22.5,0.0,6.0,4.5
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,8.0,8.000000000000004,0.038,7.8,5.4
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Credit card,Less than one hour,Medium,6.0,6.000000000000001,0.009000000000000001,3.9,2.1
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Western Union,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,6.0,6.000000000000001,0.009000000000000001,3.9,2.1
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Xoom,Money Transfer Operator,Bank account,Bank account transfer,Same day,Medium,5.0,5.0,0.0321,5.71,4.21
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Xoom,Money Transfer Operator,Cash,Credit card,Less than one hour,Medium,5.999999999999999,9.999999999999998,0.0364,6.64,5.64
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",Xoom,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,5.999999999999999,9.999999999999998,0.0364,6.64,5.64
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Western Union,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,8.0,8.0,0.0,4.0,1.6
+2025_3Q,USA,United States,EGY,"Egypt, Arab Rep.",MoneyGram,Money Transfer Operator,Bank account,Credit card,Less than one hour,Medium,10.0,20.500000000000004,0.0109,6.09,5.19
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Western Union,Money Transfer Operator,Cash,Credit card,Less than one hour,Medium,4.0,5.0,0.0,2.0,1.0
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Western Union,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,4.0,5.0,0.0,2.0,1.0
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Walmart2World,Money Transfer Operator,Cash,Cash,Less than one hour,Medium,15.0,15.0,0.0,7.5,3.0
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Walmart2World,Money Transfer Operator,Cash,Debit card,Less than one hour,Medium,6.0,9.0,0.0,3.0,1.8
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Ria,Money Transfer Operator,Cash,Debit card,Same day,Medium,5.0,9.0,0.0,2.5,1.8
+2025_3Q,USA,United States,YEM,"Yemen, Rep.",Ria,Money Transfer Operator,Cash,Credit card,Next day,Medium,12.0,20.0,0.0,6.0,4.0
