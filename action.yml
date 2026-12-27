@@ -1,5 +1,6 @@
 name: SarfWazn corridor-cost gate
-description: Fail CI when a candidate remittance price snapshot makes corridors materially more expensive than a baseline (mean/worst-corridor SmaRT, share above SDG 5%).
+description: "Fail CI when a remittance price snapshot makes corridors materially more expensive than a baseline snapshot."
+author: "Sharif Ahmed Mohammed Musaed AL-MAHMODI"
 inputs:
   baseline:
     description: Baseline offers CSV path
