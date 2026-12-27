@@ -524,3 +524,35 @@ def test_metrics_auth_query_routing_and_body_cap(tmp_path):
         assert "${x.name}" not in console and "esc(x.name)" in console
     finally:
         server.shutdown()
+
+
+def test_ci_gate_pass_and_regression():
+    from sarfwazn.gate import compare_snapshots
+    from sarfwazn.ingest import dedupe, load_csv
+    base = dedupe(load_csv("examples/ci-gate/baseline.csv"))
+    passing = compare_snapshots(base, dedupe(load_csv("examples/ci-gate/candidate-pass.csv")))
+    assert passing["passed"] and passing["common_corridors"] == 8
+    regressed = compare_snapshots(base, dedupe(load_csv("examples/ci-gate/candidate-regressed.csv")))
+    assert not regressed["passed"]
+    assert regressed["worst_corridor"] == "SAU-YEM"
+    assert regressed["worst_corridor_delta_pp"] == 3.0
+    assert len(regressed["violations"]) == 3
+
+
+def test_ci_gate_refusals_and_cli_exits():
+    import subprocess, sys
+    from sarfwazn.gate import compare_snapshots
+    from sarfwazn.ingest import dedupe, load_csv
+    base = dedupe(load_csv("examples/ci-gate/baseline.csv"))
+    with pytest.raises(ValueError, match="no common corridors"):
+        compare_snapshots(base, [o for o in base if o.corridor == "SAU-YEM"][:0] or
+                          [type(o)(**{**o.__dict__, "source_code": "XXX"}) for o in base[:1]])
+    with pytest.raises(Exception, match="max_mean_smart_increase_pp"):
+        compare_snapshots(base, base, max_mean_smart_increase_pp=-1)
+    for cand, code in (("candidate-pass.csv", 0), ("candidate-regressed.csv", 1)):
+        r = subprocess.run([sys.executable, "-m", "sarfwazn", "gate", "--baseline",
+                            "examples/ci-gate/baseline.csv", "--candidate",
+                            f"examples/ci-gate/{cand}"],
+                           capture_output=True, text=True,
+                           env={"PYTHONPATH": "src", "PATH": "/usr/bin:/bin"})
+        assert r.returncode == code
