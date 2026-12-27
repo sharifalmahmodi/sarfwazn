@@ -140,6 +140,41 @@ errors**. Headline backtest declared unchanged, not re-run. 35 tests.
 in `docs/job-integrity.json` (reproduce:
 `scripts/job_integrity_benchmark.py`).*
 
+### 0.6.0 — CI corridor-cost gate (distribution door)
+
+Pre-0.6.0 SarfWazn could report corridor costs but could not *gate*
+anything: measured live on 0.5.0, `sarfwazn gate` was an invalid
+choice (exit 2), there was no `action.yml`, and `sdg` exited 0 on any
+snapshot however expensive. 0.6.0 adds
+`sarfwazn gate --baseline old.csv --candidate new.csv [--amount 200]
+[--max-mean-smart-increase-pp 0.1]
+[--max-corridor-smart-increase-pp 0.5]
+[--max-above5-share-increase-pp 1] [--format text|json]`: it compares
+the snapshots on their common corridors (added/removed corridors are
+reported, never silently dropped) and exits 1 naming every violation
+— mean SmaRT rise, worst single-corridor SmaRT rise (a mean
+improvement cannot hide one corridor's collapse), and rise in the
+share of corridors above the SDG 10.c 5% line; exit 0 passes, exit 3
+refuses by name. A composite `action.yml` ships the same gate for
+GitHub Actions, and this repo's CI runs it on the shipped fixtures
+and asserts the regressed fixture fails. Fixture
+(`examples/ci-gate/`, `scripts/ci_gate_benchmark.py`,
+`docs/ci-gate.json`): 94 real 2025Q3 RPW offers over 8 corridors;
+passing candidate identical to baseline (mean SmaRT 2.545%, exit 0);
+regressed candidate is a labelled derived snapshot (SAU-YEM margin
++3pp, other corridors -0.1pp) and fails all three limits — mean
+2.545% -> 2.833%, SAU-YEM 2.333% -> 5.333%, above-5% share
+0.0% -> 12.5% (exit 1). Residual declared: a policy gate over
+snapshot prices, thresholds are the operator's choice; corridors
+present in only one snapshot are reported, not compared. Headline
+backtest unchanged, not re-run. 37 tests. Not listed on the GitHub
+Marketplace — that external listing is the owner's decision; the
+action is usable today via `uses: sharifalmahmodi/sarfwazn@v0.6.0`.
+
+![CI corridor-cost gate output](docs/screenshots/08-ci-gate.png)
+*Screenshot 08 is a labelled rendering of the real gate output in
+`docs/ci-gate.json` (reproduce: `scripts/ci_gate_benchmark.py`).*
+
 ## Why this exists
 
 Remittances are a lifeline measured in hundreds of billions of
@@ -177,6 +212,7 @@ pip install .
 # Plan a year of $200/month, Saudi Arabia -> Yemen, cash pickup, real 2025Q3 snapshot
 sarfwazn plan --offers examples/offers_2025q3.csv --corridor SAU-YEM --pickup Cash --arabic
 sarfwazn sdg --offers examples/offers_2025q3.csv
+sarfwazn gate --baseline examples/ci-gate/baseline.csv --candidate examples/ci-gate/candidate-pass.csv
 sarfwazn regret --offers examples/offers_2025q3.csv --corridor ARE-EGY --amount 500
 # Serve the API + Arabic console
 sarfwazn serve --offers examples/offers_2025q3.csv --port 8766

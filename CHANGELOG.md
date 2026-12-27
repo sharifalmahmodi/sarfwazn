@@ -1,4 +1,16 @@
 # Changelog
+## 0.6.0 — 2026-12-27
+CI corridor-cost gate. Pre-0.6.0 there was no gate subcommand and no
+action.yml (measured live on 0.5.0: invalid choice exit 2, sdg exit 0
+on any snapshot). `sarfwazn gate --baseline --candidate` compares
+common corridors and exits 1 naming mean-SmaRT, worst-corridor and
+above-SDG-5%-share violations (0 pass, 3 refusal by name); composite
+action.yml; CI corridor-gate job self-gates fixtures and asserts the
+regressed fixture fails. Fixture: 94 real 2025Q3 offers/8 corridors,
+regressed derived SAU-YEM +3pp fails all three limits. Residual:
+policy gate, operator thresholds, single-snapshot corridors reported
+not compared. Headline unchanged, not re-run.
+scripts/ci_gate_benchmark.py + docs/ci-gate.json, screenshot 08, 37 tests.
 ## 0.5.0 — 2026-12-26
 Atomic job claim + HTTP integrity. Pre-0.5.0 the server enqueued a
 job then `process_one()` ran the *oldest* queued job, so a stale

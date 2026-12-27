@@ -1,0 +1,44 @@
+name: SarfWazn corridor-cost gate
+description: Fail CI when a candidate remittance price snapshot makes corridors materially more expensive than a baseline (mean/worst-corridor SmaRT, share above SDG 5%).
+inputs:
+  baseline:
+    description: Baseline offers CSV path
+    required: true
+  candidate:
+    description: Candidate offers CSV path
+    required: true
+  amount:
+    description: Send amount in USD
+    required: false
+    default: "200"
+  max-mean-smart-increase-pp:
+    description: Allowed mean SmaRT increase in percentage points
+    required: false
+    default: "0.1"
+  max-corridor-smart-increase-pp:
+    description: Allowed worst single-corridor SmaRT increase in percentage points
+    required: false
+    default: "0.5"
+  max-above5-share-increase-pp:
+    description: Allowed increase in share of corridors above SDG 5%, in percentage points
+    required: false
+    default: "1"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: pip install "${{ github.action_path }}"
+    - shell: bash
+      run: >-
+        sarfwazn gate --baseline "${{ inputs.baseline }}"
+        --candidate "${{ inputs.candidate }}"
+        --amount "${{ inputs.amount }}"
+        --max-mean-smart-increase-pp "${{ inputs.max-mean-smart-increase-pp }}"
+        --max-corridor-smart-increase-pp "${{ inputs.max-corridor-smart-increase-pp }}"
+        --max-above5-share-increase-pp "${{ inputs.max-above5-share-increase-pp }}"
+branding:
+  icon: trending-up
+  color: green
