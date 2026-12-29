@@ -169,11 +169,49 @@ snapshot prices, thresholds are the operator's choice; corridors
 present in only one snapshot are reported, not compared. Headline
 backtest unchanged, not re-run. 37 tests. Not listed on the GitHub
 Marketplace — that external listing is the owner's decision; the
-action is usable today via `uses: sharifalmahmodi/sarfwazn@v0.6.0`.
+action is usable today via `uses: sharifalmahmodi/sarfwazn@v0.7.0`.
 
 ![CI corridor-cost gate output](docs/screenshots/08-ci-gate.png)
 *Screenshot 08 is a labelled rendering of the real gate output in
 `docs/ci-gate.json` (reproduce: `scripts/ci_gate_benchmark.py`).*
+
+### 0.7.0 — snapshot integrity (the gate cannot pass silently)
+
+The 0.6.0 gate was only as honest as its input files, and the input
+doors coerced without validating. Measured live on 0.6.0
+(pre-registered bars, `scripts/snapshot_integrity_benchmark.py`,
+94 real 2025Q3 offers over 8 corridors): a candidate CSV with the
+regressed quarter appended to the previous period's rows **passed**
+the gate (mean SmaRT 2.545% -> 2.272% — corridor analytics grouped
+by corridor only, so the old cheap rows hid the SAU-YEM +3pp
+regression); a candidate with `fee200=nan` on the SAU-YEM rows
+**passed with mean SmaRT NaN** (every NaN comparison is False, so no
+violation ever fired); and an appended corrupt row
+(`fee200=-1000, margin=-0.5`) became the cheapest offer in the
+snapshot at **-50.0% modelled cost**. 0.7.0 validates every row at
+`load_csv`/`load_json` (finite numbers, FX margin a fraction in
+(-1, 1), published totals and modelled cost at USD 200/500 inside
+the documented RPW plausibility band (-2, 40)%, required text
+non-empty, unknown columns/keys and missing fields refused by
+row/field name — a typo'd JSON `fee_200` no longer leaves the fee at
+its 0.0 default), and `corridor_report`, the gate and the snapshot
+store refuse mixed-period snapshots by name and re-validate offers,
+so SDK-constructed NaN rows cannot pass either; gate refusals name
+baseline vs candidate (CLI exit 3). Same benchmark after: all three
+refused by name, CLI exits 3/3; controls unchanged (shipped examples
+load, 5,758 + 94x3 rows; gate pass/regressed means identical at
+2.545% / 2.833%). Declared losses: files with unknown extra columns,
+out-of-band totals or modelled costs, or mixed periods fed to
+snapshot analytics/gate/store are now refused instead of silently
+merged or coerced (multi-period panel files still load for
+evaluation), and direct `Offer` construction still bypasses ingest
+validation outside `corridor_report`/gate/store. Headline backtest
+unchanged, not re-run. 40 tests.
+
+![Snapshot-integrity benchmark output](docs/screenshots/09-snapshot-integrity.png)
+*Screenshot 09 is a labelled rendering of the real benchmark output
+in `docs/snapshot-integrity.json` (reproduce:
+`scripts/snapshot_integrity_benchmark.py`).*
 
 ## Why this exists
 

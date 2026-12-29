@@ -1,4 +1,34 @@
 # Changelog
+## 0.7.0 — 2026-12-29
+Snapshot integrity. Pre-0.7.0 the user-file doors coerced without
+validating and corridor analytics grouped by corridor only, so the
+0.6.0 CI gate could pass silently on corrupt input (measured live on
+0.6.0, pre-registered bars, 94 real 2025Q3 offers/8 corridors): a
+candidate with the regressed quarter appended to the old period's
+rows PASSED (mean SmaRT 2.545 -> 2.272, old cheap rows hid the
+SAU-YEM +3pp regression); a candidate with fee200=nan on SAU-YEM
+PASSED with mean SmaRT NaN (no NaN comparison ever fires); an
+appended corrupt row (fee200=-1000, margin=-0.5) became the cheapest
+offer at -50.0% modelled cost. Fix: load_csv/load_json validate
+every row (finite numbers, margin a fraction in (-1,1), published
+totals and modelled cost at 200/500 inside the documented RPW
+plausibility band (-2,40)%, required text non-empty, unknown
+columns/keys and missing fields refused by row/field name -- a
+typo'd JSON "fee_200" no longer leaves fee200 at its 0.0 default);
+corridor_report/gate/store refuse mixed-period snapshots by name
+and re-validate offers, so SDK-constructed NaN rows cannot pass
+either; gate refusals name baseline vs candidate (CLI exit 3).
+Controls unchanged: shipped examples load (5,758 + 94x3), gate
+pass/regressed decisions and means identical (2.545 / 2.833).
+Declared losses (breaking): files with unknown extra columns,
+out-of-band totals/modelled costs, or mixed periods fed to
+snapshot analytics/gate/store are now refused instead of silently
+merged/coerced -- multi-period panel files still load for
+evaluation; direct Offer construction still bypasses ingest
+validation outside corridor_report/gate/store. Headline backtest
+unchanged, not re-run.
+scripts/snapshot_integrity_benchmark.py + docs/snapshot-integrity.json,
+screenshot 09, 40 tests.
 ## 0.6.0 — 2026-12-27
 CI corridor-cost gate. Pre-0.6.0 there was no gate subcommand and no
 action.yml (measured live on 0.5.0: invalid choice exit 2, sdg exit 0
