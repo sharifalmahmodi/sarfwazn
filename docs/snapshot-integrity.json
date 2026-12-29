@@ -1,0 +1,52 @@
+{
+  "legacy_0_6_0_measured_live": {
+    "B1_mixed_period_candidate": {
+      "passed": true,
+      "mean_smart_candidate_pct": 2.272
+    },
+    "B2_nan_candidate": {
+      "passed": true,
+      "mean_smart_candidate_pct": "NaN"
+    },
+    "B3_corrupt_cheap_row": {
+      "cheapest_firm": "CorruptCheap",
+      "cheapest_cost_pct": -50.0
+    }
+  },
+  "fixture": "94 real 2025Q3 RPW offers, 8 corridors (examples/ci-gate)",
+  "results": {
+    "B1_mixed_period_candidate": {
+      "outcome": "refused",
+      "detail": "ValueError: candidate: snapshot: mixed periods ['2025_2Q', '2025_3Q']; a snapshot is one period -- split the file or filter to one period first"
+    },
+    "B2_nan_candidate": {
+      "outcome": "refused",
+      "detail": "ValueError: /tmp/tmp66dh795a/nan.csv row 53: fee200 must be a finite number, got nan"
+    },
+    "B3_corrupt_cheap_row": {
+      "outcome": "refused",
+      "detail": "ValueError: /tmp/tmp66dh795a/corrupt.csv row 96: total_pct_200=-550.000% is outside the documented plausibility band (-2.0, 40.0) (corrupt row?)"
+    }
+  },
+  "cli": {
+    "mixed": {
+      "exit": 3,
+      "output": "error: candidate: snapshot: mixed periods ['2025_2Q', '2025_3Q']; a snapshot is one period -- split the file or filter to one period first"
+    },
+    "nan": {
+      "exit": 3,
+      "output": "error: candidate: cannot load /tmp/tmp66dh795a/nan.csv: /tmp/tmp66dh795a/nan.csv row 53: fee200 must be a finite number, got nan"
+    }
+  },
+  "controls": {
+    "offers_2025q3_rows": 5758,
+    "gate_pass": {
+      "passed": true,
+      "mean_smart_candidate_pct": 2.545
+    },
+    "gate_regressed": {
+      "passed": false,
+      "mean_smart_candidate_pct": 2.833
+    }
+  }
+}
