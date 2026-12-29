@@ -556,3 +556,76 @@ def test_ci_gate_refusals_and_cli_exits():
                            capture_output=True, text=True,
                            env={"PYTHONPATH": "src", "PATH": "/usr/bin:/bin"})
         assert r.returncode == code
+
+
+# --- 0.7.0: snapshot integrity (no silent pass on corrupt/mixed input) ---
+
+def test_ingest_refuses_corrupt_rows_by_name(tmp_path):
+    header = ("period,source_code,source_name,dest_code,dest_name,firm,"
+              "fee200,fee500,margin,total_pct_200,total_pct_500\n")
+    good = "2025_3Q,SAU,Saudi Arabia,YEM,Yemen,X,4.0,6.0,0.03,5.0,2.2\n"
+    cases = [
+        ("2025_3Q,SAU,Saudi Arabia,YEM,Yemen,X,nan,6.0,0.03,5.0,2.2\n", "fee200"),
+        ("2025_3Q,SAU,Saudi Arabia,YEM,Yemen,X,inf,6.0,0.03,5.0,2.2\n", "fee200"),
+        # corrupt-cheap: plausible-looking totals, impossible fee/margin
+        ("2025_3Q,SAU,Saudi Arabia,YEM,Yemen,X,-1000,-1000,-0.5,5.0,2.2\n",
+         r"modelled cost_pct\(200\)"),
+        ("2025_3Q,SAU,Saudi Arabia,YEM,Yemen,X,4.0,6.0,1.5,5.0,2.2\n", "margin"),
+        ("2025_3Q,SAU,Saudi Arabia,YEM,Yemen,,4.0,6.0,0.03,5.0,2.2\n", "firm"),
+        ("2025_3Q,SAU,Saudi Arabia,YEM,Yemen,X,,6.0,0.03,5.0,2.2\n", "fee200"),
+    ]
+    for row, field in cases:
+        p = tmp_path / "bad.csv"
+        p.write_text(header + good + row, encoding="utf-8")
+        with pytest.raises(ValueError, match=field):
+            load_csv(p)
+    p = tmp_path / "unknown.csv"
+    p.write_text(header.replace("fee200", "fee_200") + good, encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown column"):
+        load_csv(p)
+    # JSON: typo'd key, missing field, string number all refused by name
+    base = {"period": "2025_3Q", "source_code": "SAU",
+            "source_name": "Saudi Arabia", "dest_code": "YEM",
+            "dest_name": "Yemen", "firm": "X", "fee200": 4.0,
+            "fee500": 6.0, "margin": 0.03, "total_pct_200": 5.0,
+            "total_pct_500": 2.2}
+    for bad in ({**base, "fee_200": 4.0},
+                {k: v for k, v in base.items() if k != "fee200"},
+                {**base, "fee200": "4.0"}, {**base, "fee200": True}):
+        p = tmp_path / "bad.json"
+        p.write_text(json.dumps([bad]), encoding="utf-8")
+        with pytest.raises(ValueError, match="fee"):
+            load_json(p)
+
+
+def test_mixed_period_snapshot_refused_gate_and_analytics():
+    from dataclasses import replace
+    from sarfwazn.gate import compare_snapshots
+    base = dedupe(load_csv("examples/ci-gate/baseline.csv"))
+    regr = dedupe(load_csv("examples/ci-gate/candidate-regressed.csv"))
+    # 0.6.0: appending old-period rows to the regressed candidate made
+    # the gate PASS (mean 2.545 -> 2.272); now refused by name.
+    mixed = regr + [replace(o, period="2025_2Q") for o in base]
+    with pytest.raises(ValueError, match="candidate: snapshot: mixed periods"):
+        compare_snapshots(base, mixed)
+    with pytest.raises(ValueError, match="mixed periods"):
+        corridor_report(mixed)
+    # SDK-constructed NaN offer cannot pass the gate either
+    nan = [replace(o, fee200=float("nan")) if o.corridor == "SAU-YEM" else o
+           for o in regr]
+    with pytest.raises(ValueError, match="fee200"):
+        compare_snapshots(base, nan)
+    # controls unchanged
+    assert compare_snapshots(base, base)["passed"]
+    assert not compare_snapshots(base, regr)["passed"]
+
+
+def test_store_refuses_mixed_period_snapshot(tmp_path):
+    from dataclasses import replace
+    store = Store(str(tmp_path / "s.db"))
+    with pytest.raises(ValueError, match="mixed periods"):
+        store.add_snapshot("mixed", OFFERS + [replace(OFFERS[0],
+                                                      period="2025_2Q")])
+    sid = store.add_snapshot("ok", OFFERS)
+    assert store.list_snapshots()[0]["id"] == sid
+    assert store.list_snapshots()[0]["period"] == "2025_3Q"
