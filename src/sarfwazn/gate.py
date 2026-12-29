@@ -31,9 +31,15 @@ def compare_snapshots(baseline_offers, candidate_offers, amount=200.0,
             ("max_above5_share_increase_pp",
              max_above5_share_increase_pp)):
         limits[name] = finite_number(name, value, minimum=0.0)
-    base = {r["corridor"]: r for r in corridor_report(baseline_offers, amount)}
-    cand = {r["corridor"]: r
-            for r in corridor_report(candidate_offers, amount)}
+    # 0.7.0: corridor_report refuses mixed-period/corrupt snapshots;
+    # label which side refused so the operator fixes the right file.
+    def report(offers, label):
+        try:
+            return {r["corridor"]: r for r in corridor_report(offers, amount)}
+        except ValueError as exc:
+            raise ValueError(f"{label}: {exc}") from None
+    base = report(baseline_offers, "baseline")
+    cand = report(candidate_offers, "candidate")
     if not base:
         raise ValueError("baseline: no offers")
     if not cand:

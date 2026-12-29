@@ -67,28 +67,129 @@ def offer_from_rpw_row(row: dict) -> Offer | None:
     )
 
 
+# 0.7.0 snapshot integrity. Pre-0.7.0 load_csv/load_json coerced
+# without validating: float("nan") loaded fine and a NaN candidate
+# PASSED the CI gate (every NaN comparison is False, so no violation
+# fired), and an appended corrupt row (fee200=-1000, margin=-0.5)
+# became the cheapest offer at -50% modelled cost (measured live on
+# 0.6.0, scripts/snapshot_integrity_benchmark.py). The RPW path always
+# had a plausibility filter; the user-file doors now apply the same
+# band and refuse by row/field name instead of poisoning downstream
+# ranking, planning and gating. A multi-period *panel* file still
+# loads (evaluation needs it); single-period semantics are enforced
+# where a snapshot is assumed (require_single_period below).
+_REQUIRED_TEXT = ("period", "source_code", "source_name", "dest_code",
+                  "dest_name", "firm")
+_REQUIRED_NUMERIC = ("fee200", "fee500", "margin",
+                     "total_pct_200", "total_pct_500")
+# Documented RPW plausibility band for a total-cost percentage
+# (offer_from_rpw_row); applied to the published totals and to the
+# modelled cost at both measured amounts, which is the same quantity
+# estimated from fee+margin.
+_PCT_BAND = (-2.0, 40.0)
+
+
+def validate_offer(offer: Offer, where: str) -> Offer:
+    """Refuse a corrupt offer by field name; return it unchanged."""
+    for f in _REQUIRED_TEXT:
+        value = getattr(offer, f)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{where}: {f} must be a non-empty string, "
+                             f"got {value!r}")
+    for f in ("firm_type", "pickup_method", "payment_instrument",
+              "speed", "coverage"):
+        value = getattr(offer, f)
+        if not isinstance(value, str):
+            raise ValueError(f"{where}: {f} must be a string, got {value!r}")
+    for f in _REQUIRED_NUMERIC + ("margin500",):
+        value = getattr(offer, f)
+        if value is None and f == "margin500":
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not math.isfinite(value):
+            raise ValueError(f"{where}: {f} must be a finite number, "
+                             f"got {value!r}")
+    for f in ("margin", "margin500"):
+        value = getattr(offer, f)
+        if value is not None and not -1.0 < value < 1.0:
+            raise ValueError(f"{where}: {f}={value!r} is outside (-1, 1); "
+                             "an FX margin is a fraction of the amount sent")
+    for f, pct in (("total_pct_200", offer.total_pct_200),
+                   ("total_pct_500", offer.total_pct_500),
+                   ("modelled cost_pct(200)", offer.cost_pct(200)),
+                   ("modelled cost_pct(500)", offer.cost_pct(500))):
+        if not _PCT_BAND[0] < pct < _PCT_BAND[1]:
+            raise ValueError(
+                f"{where}: {f}={pct:.3f}% is outside the documented "
+                f"plausibility band {_PCT_BAND} (corrupt row?)")
+    return offer
+
+
+def require_single_period(offers, label: str = "snapshot"):
+    """A snapshot is one price period; refuse a merged panel by name.
+
+    Pre-0.7.0 corridor analytics grouped by corridor only, so a
+    candidate CSV with the new quarter appended to the old one merged
+    both periods per corridor and the gate's SmaRT picked the old
+    cheap rows -- a +3pp SAU-YEM regression PASSED (mean 2.545 ->
+    2.272). Returns the single period, or None for no offers (the
+    caller decides whether empty is an error).
+    """
+    periods = sorted({o.period for o in offers})
+    if len(periods) > 1:
+        raise ValueError(f"{label}: mixed periods {periods}; a snapshot "
+                         "is one period -- split the file or filter to "
+                         "one period first")
+    return periods[0] if periods else None
+
+
+def _csv_number(row, field, where):
+    raw = row.get(field)
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        raise ValueError(f"{where}: {field} must be a number, "
+                         f"got {raw!r}") from None
+
+
 def load_csv(path) -> list:
     offers = []
     with open(path, newline="", encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            offers.append(Offer(
+        reader = csv.DictReader(fh)
+        header = reader.fieldnames or []
+        unknown = [c for c in header if c not in FIELDS]
+        if unknown:
+            raise ValueError(f"{path}: unknown column(s) {unknown}; "
+                             f"expected a subset of {FIELDS}")
+        missing = [c for c in _REQUIRED_TEXT + _REQUIRED_NUMERIC
+                   if c not in header]
+        if missing:
+            raise ValueError(f"{path}: missing required column(s) {missing}")
+        for n, row in enumerate(reader, start=2):  # line 1 is the header
+            where = f"{path} row {n}"
+            if None in row:  # more values than header columns
+                raise ValueError(f"{where}: more values than columns")
+            offers.append(validate_offer(Offer(
                 period=row["period"], source_code=row["source_code"],
                 source_name=row["source_name"], dest_code=row["dest_code"],
                 dest_name=row["dest_name"], firm=row["firm"],
-                firm_type=row.get("firm_type", ""),
-                pickup_method=row.get("pickup_method", "Cash"),
-                payment_instrument=row.get("payment_instrument", ""),
-                speed=row.get("speed", ""), coverage=row.get("coverage", ""),
-                fee200=float(row["fee200"]), fee500=float(row["fee500"]),
-                margin=float(row["margin"]),
-                total_pct_200=float(row["total_pct_200"]),
-                total_pct_500=float(row["total_pct_500"]),
+                firm_type=row.get("firm_type") or "",
+                pickup_method=(row["pickup_method"]
+                               if row.get("pickup_method") is not None
+                               else "Cash"),
+                payment_instrument=row.get("payment_instrument") or "",
+                speed=row.get("speed") or "", coverage=row.get("coverage") or "",
+                fee200=_csv_number(row, "fee200", where),
+                fee500=_csv_number(row, "fee500", where),
+                margin=_csv_number(row, "margin", where),
+                total_pct_200=_csv_number(row, "total_pct_200", where),
+                total_pct_500=_csv_number(row, "total_pct_500", where),
                 # Optional since 0.3.0: absent/empty in old files ->
                 # None, which falls back to the single-margin model.
-                margin500=(float(row["margin500"])
+                margin500=(_csv_number(row, "margin500", where)
                            if row.get("margin500") not in (None, "")
                            else None),
-            ))
+            ), where))
     return offers
 
 
@@ -102,9 +203,28 @@ def save_csv(offers, path) -> int:
 
 
 def load_json(path) -> list:
+    # 0.7.0: pre-0.7.0 unknown keys were silently dropped, so a typo'd
+    # "fee_200" left fee200 at its 0.0 default and the row priced as
+    # margin-only; string numbers loaded and crashed unnamed later.
     with open(path, encoding="utf-8") as fh:
-        return [Offer(**{k: v for k, v in row.items() if k in FIELDS})
-                for row in json.load(fh)]
+        data = json.load(fh)
+    if not isinstance(data, list):
+        raise ValueError(f"{path}: expected a JSON list of offer objects")
+    offers = []
+    for n, row in enumerate(data):
+        where = f"{path} item {n}"
+        if not isinstance(row, dict):
+            raise ValueError(f"{where}: expected an object, got {row!r}")
+        unknown = [k for k in row if k not in FIELDS]
+        if unknown:
+            raise ValueError(f"{where}: unknown field(s) {unknown}; "
+                             f"expected a subset of {FIELDS}")
+        missing = [f for f in _REQUIRED_TEXT + _REQUIRED_NUMERIC
+                   if f not in row]
+        if missing:
+            raise ValueError(f"{where}: missing required field(s) {missing}")
+        offers.append(validate_offer(Offer(**row), where))
+    return offers
 
 
 _COVERAGE_RANK = {"high": 2, "medium": 1, "low": 0}

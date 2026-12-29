@@ -49,7 +49,13 @@ class Store:
             return self._add_snapshot_locked(name, offers)
 
     def _add_snapshot_locked(self, name, offers) -> int:
-        period = offers[0].period if offers else ""
+        # 0.7.0: a snapshot is one period; pre-0.7.0 a mixed-period
+        # panel was stored under offers[0].period, mislabelling every
+        # other period's rows as that snapshot's prices.
+        from .ingest import require_single_period, validate_offer
+        period = require_single_period(offers, f"snapshot {name!r}") or ""
+        for o in offers:
+            validate_offer(o, f"offer {o.firm!r} {o.corridor}")
         fingerprint = hashlib.sha256(
             json.dumps([o.to_dict() for o in offers], sort_keys=True).encode()
         ).hexdigest()[:16]

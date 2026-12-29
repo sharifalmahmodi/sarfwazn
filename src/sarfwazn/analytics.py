@@ -12,7 +12,7 @@ from statistics import mean, median
 from .curve import corridor_average, smart_average
 from .domain import Constraints
 from .request import finite_number, whole_number
-from .ingest import group_by_corridor
+from .ingest import group_by_corridor, require_single_period, validate_offer
 
 SDG_TARGET_PCT = 3.0
 SDG_ELIMINATE_PCT = 5.0
@@ -21,6 +21,12 @@ SDG_ELIMINATE_PCT = 5.0
 def corridor_report(offers, amount: float = 200.0) -> list:
     amount = finite_number("amount", amount, minimum=0.0,
                            exclusive_minimum=True)
+    # 0.7.0 snapshot integrity: one period only (a merged panel hid a
+    # +3pp regression from the gate), and every offer re-validated so
+    # SDK-constructed NaN/corrupt rows cannot pass silently either.
+    require_single_period(offers)
+    for o in offers:
+        validate_offer(o, f"offer {o.firm!r} {o.corridor}")
     rows = []
     for corridor, group in sorted(group_by_corridor(offers).items()):
         first = group[0]
