@@ -169,7 +169,7 @@ snapshot prices, thresholds are the operator's choice; corridors
 present in only one snapshot are reported, not compared. Headline
 backtest unchanged, not re-run. 37 tests. Not listed on the GitHub
 Marketplace — that external listing is the owner's decision; the
-action is usable today via `uses: sharifalmahmodi/sarfwazn@v0.7.0`.
+action is usable today via `uses: sharifalmahmodi/sarfwazn@v0.8.0`.
 
 ![CI corridor-cost gate output](docs/screenshots/08-ci-gate.png)
 *Screenshot 08 is a labelled rendering of the real gate output in
@@ -212,6 +212,54 @@ unchanged, not re-run. 40 tests.
 *Screenshot 09 is a labelled rendering of the real benchmark output
 in `docs/snapshot-integrity.json` (reproduce:
 `scripts/snapshot_integrity_benchmark.py`).*
+
+### 0.8.0 — domain integrity (construction cannot bypass validation)
+
+0.7.0 validated the file doors, but direct `Offer` construction —
+the SDK door, `dataclasses.replace` — bypassed all of it. Measured
+live on unmodified 0.7.0 (pre-registered bars,
+`scripts/domain_integrity_benchmark.py`, SAU-YEM baseline, 7 offers;
+controls: cheapest MoneyGram 2.3%, SmaRT 2.333%, corridor avg
+2.401%, plan total 30.4): `fee200=nan`/`inf` constructed and the
+corridor average returned NaN silently; `fee200=True` became the
+cheapest offer at 0.5% (SmaRT 1.7); `fee200="4.0"` crashed with an
+unnamed TypeError in `cost()`; `margin=1.5` constructed (corridor
+avg 21.14); a corrupt offer (`fee200=fee500=-1000, margin=-0.5`,
+totals -50) became cheapest at **-50.0%** (SmaRT -15.133, corridor
+avg -4.149) and `plan_schedule` chose it for a **-1200.0** total;
+`total_pct_200=999`, `firm=""`, `period=""`, `margin500=nan` all
+constructed silently. Direct `Constraints` construction bypassed
+the 0.4.0 request contract the same way: `max_speed_days=nan` was
+silently unconstrained, `max_speed_days=-1` silently excluded every
+offer, `pickup_methods="Cash"` worked by substring accident, and
+`max_speed_days="1"` crashed unnamed; `cost(nan)`/`cost(inf)`
+returned NaN and `cost(True)` priced a USD 1 send. 0.8.0 moves the
+exact 0.7.0 rules into the domain: `Offer.__post_init__` validates
+every construction (required text non-empty, optional text strings,
+numeric finite non-bool, margin/margin500 in (-1, 1), published
+totals and modelled cost at USD 200/500 inside the documented
+(-2, 40)% band) and refuses by field name; `ingest.validate_offer`
+keeps its API as a location-prefixed re-check, file loads still
+name row/item + field, implausible RPW rows still filter to `None`,
+and a corrupt store payload now raises a named ValueError on
+reconstruction. `Constraints.__post_init__` refuses bare strings,
+non-string/empty entries, NaN/negative/string/bool `max_speed_days`
+(+inf stays the unconstrained sentinel, lists normalise to tuples)
+and any `min_coverage` but `""`/`"High"` (case-insensitive);
+`fee`/`margin_at`/`cost` refuse a non-finite, non-positive, bool or
+string `amount` by name, valid amounts byte-identical. Same
+benchmark after: corrupt Offer grid refused 11/11, Constraints grid
+11/11 with valid constraints unchanged, amount grid 24/24; controls
+unchanged (examples load 5,758 + 94x3; SAU-YEM cheapest MoneyGram
+2.3%, SmaRT 2.333%, corridor avg 2.401%, plan total 30.4).
+Declared losses (breaking): corrupt direct construction now raises
+instead of pricing, and bare-string/negative-speed `Constraints`
+are refused; headline backtest unchanged, not re-run. 44 tests.
+
+![Domain-integrity benchmark output](docs/screenshots/10-domain-integrity.png)
+*Screenshot 10 is a labelled rendering of the real benchmark output
+in `docs/domain-integrity.json` (reproduce:
+`scripts/domain_integrity_benchmark.py`).*
 
 ## Why this exists
 

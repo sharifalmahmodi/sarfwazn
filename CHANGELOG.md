@@ -1,4 +1,40 @@
 # Changelog
+## 0.8.0 — 2026-12-30
+Domain integrity. 0.7.0 validated the file doors and re-validated
+in corridor_report/gate/store, but direct Offer construction (SDK
+door, dataclasses.replace) bypassed it (measured live on unmodified
+0.7.0, examples/ci-gate/baseline.csv SAU-YEM 7 offers; controls
+cheapest MoneyGram 2.3%, SmaRT 2.333, corridor avg 2.401, plan
+total 30.4): fee200=nan/inf constructed, corridor_average NaN
+silently; fee200=True cheapest at 0.5% (SmaRT 1.7); fee200="4.0"
+unnamed TypeError in cost; margin=1.5 constructed (avg 21.14);
+corrupt fee200=fee500=-1000, margin=-0.5, totals -50 cheapest at
+-50.0% (SmaRT -15.133, avg -4.149, plan_schedule total -1200.0
+choosing it); total_pct_200=999, firm="", period="", margin500=nan
+constructed silently. Direct Constraints construction likewise
+bypassed the request contract: max_speed_days=nan silently
+unconstrained, -1 silently excluded everything, pickup_methods=
+"Cash" worked by substring accident, "1" crashed unnamed;
+cost(nan/inf)=nan, cost(True) priced USD 1, cost("200") unnamed
+TypeError. Fix: the exact 0.7.0 rules moved to domain.py;
+Offer.__post_init__ validates every construction and refuses by
+field name (ingest.validate_offer keeps its API as a
+location-prefixed re-check; load_csv/load_json still name row/item
++ field; offer_from_rpw_row still returns None for implausible RPW
+rows; corrupt store payloads raise named ValueError on
+reconstruction); Constraints.__post_init__ refuses bare
+strings/bad entries, nan/-inf/negative/string/bool max_speed_days
+(+inf sentinel kept, lists normalise to tuples), min_coverage
+other than ""/"High"; fee/margin_at/cost refuse invalid amount by
+name, valid amounts byte-identical. Benchmark after: Offer grid
+11/11, Constraints grid 11/11 (valid unchanged), amount grid 24/24
+refused by name; controls identical (5,758 + 94x3 load; MoneyGram
+2.3%, SmaRT 2.333, avg 2.401, plan 30.4). Declared losses
+(breaking): corrupt direct construction now raises instead of
+pricing; Constraints bare-string/negative speed now refused.
+Headline backtest unchanged, not re-run.
+scripts/domain_integrity_benchmark.py + docs/domain-integrity.json,
+screenshot 10, 44 tests.
 ## 0.7.0 — 2026-12-29
 Snapshot integrity. Pre-0.7.0 the user-file doors coerced without
 validating and corridor analytics grouped by corridor only, so the
