@@ -610,11 +610,11 @@ def test_mixed_period_snapshot_refused_gate_and_analytics():
         compare_snapshots(base, mixed)
     with pytest.raises(ValueError, match="mixed periods"):
         corridor_report(mixed)
-    # SDK-constructed NaN offer cannot pass the gate either
-    nan = [replace(o, fee200=float("nan")) if o.corridor == "SAU-YEM" else o
-           for o in regr]
+    # 0.8.0: an SDK-constructed NaN offer cannot even be constructed
+    # (pre-0.8.0 replace() built it and only the gate refused it)
     with pytest.raises(ValueError, match="fee200"):
-        compare_snapshots(base, nan)
+        [replace(o, fee200=float("nan")) if o.corridor == "SAU-YEM" else o
+         for o in regr]
     # controls unchanged
     assert compare_snapshots(base, base)["passed"]
     assert not compare_snapshots(base, regr)["passed"]
@@ -629,3 +629,100 @@ def test_store_refuses_mixed_period_snapshot(tmp_path):
     sid = store.add_snapshot("ok", OFFERS)
     assert store.list_snapshots()[0]["id"] == sid
     assert store.list_snapshots()[0]["period"] == "2025_3Q"
+
+
+# --- 0.8.0: domain integrity (construction cannot bypass validation) ---
+
+def test_corrupt_offer_refused_at_construction_by_name():
+    from dataclasses import replace
+    good = OFFERS[0]
+    cases = [
+        ({"fee200": float("nan")}, "fee200"),
+        ({"fee200": float("inf")}, "fee200"),
+        ({"fee200": True}, "fee200"),          # 0.7.0: cheapest at 0.5%
+        ({"fee200": "4.0"}, "fee200"),         # 0.7.0: unnamed TypeError
+        ({"margin": 1.5}, "margin"),
+        ({"margin500": float("nan")}, "margin500"),
+        ({"total_pct_200": 999}, "total_pct_200"),
+        ({"firm": ""}, "firm"),
+        ({"period": ""}, "period"),
+        # 0.7.0: cheapest at -50.0%, plan total -1200.0 choosing it
+        ({"firm": "CorruptCo", "fee200": -1000, "fee500": -1000,
+          "margin": -0.5, "total_pct_200": -50, "total_pct_500": -50},
+         "total_pct_200"),
+        # plausible totals, impossible modelled cost
+        ({"fee200": -1000, "fee500": -1000, "margin": -0.5},
+         r"modelled cost_pct\(200\)"),
+    ]
+    for changes, field in cases:
+        with pytest.raises(ValueError, match=field):
+            replace(good, **changes)
+    # validate_offer still re-checks a forced-past-frozen offer,
+    # with the caller's location prefix
+    from sarfwazn.ingest import validate_offer
+    forced = offer("Forced")
+    object.__setattr__(forced, "fee200", float("nan"))
+    with pytest.raises(ValueError, match=r"snapshot x: fee200"):
+        validate_offer(forced, "snapshot x")
+    # implausible RPW rows still filter to None, never raise
+    row = {"period": "2025_3Q", "source_code": "SAU",
+           "source_name": "Saudi Arabia", "destination_code": "YEM",
+           "destination_name": "Yemen, Rep.", "firm": "X",
+           "cc1 total cost %": 5.0, "cc2 total cost %": 2.2,
+           "cc1 fx margin": 150.0, "cc2 fx margin": 1.0}
+    assert offer_from_rpw_row(row) is None
+
+
+def test_corrupt_constraints_refused_by_name():
+    cases = [
+        ({"pickup_methods": "Cash"}, "pickup_methods"),  # substring accident
+        ({"firm_types": "Bank"}, "firm_types"),
+        ({"exclude_firms": "X"}, "exclude_firms"),
+        ({"pickup_methods": ("Cash", "")}, "pickup_methods"),
+        ({"pickup_methods": (1,)}, "pickup_methods"),
+        ({"max_speed_days": float("nan")}, "max_speed_days"),  # unconstrained
+        ({"max_speed_days": -1}, "max_speed_days"),            # excludes all
+        ({"max_speed_days": float("-inf")}, "max_speed_days"),
+        ({"max_speed_days": "1"}, "max_speed_days"),           # unnamed crash
+        ({"max_speed_days": True}, "max_speed_days"),
+        ({"min_coverage": "Medium"}, "min_coverage"),
+        ({"min_coverage": 1}, "min_coverage"),
+    ]
+    for kwargs, field in cases:
+        with pytest.raises(ValueError, match=field):
+            Constraints(**kwargs)
+    # valid constraints unchanged; lists normalise, coverage case too
+    c = Constraints(pickup_methods=["Cash"], max_speed_days=0,
+                    min_coverage="high")
+    assert c.pickup_methods == ("Cash",)
+    assert c.max_speed_days == 0 and c.min_coverage == "High"
+    assert Constraints().max_speed_days == float("inf")
+    assert Constraints(max_speed_days=float("inf")).describe() == \
+        "unconstrained"
+
+
+def test_amount_refused_by_name_valid_unchanged():
+    o = OFFERS[0]
+    for bad in (float("nan"), float("inf"), float("-inf"), True, "200",
+                0, -200, None):
+        for fn in (o.fee, o.margin_at, o.cost, o.cost_pct, o.fee_pct):
+            with pytest.raises(ValueError, match="amount"):
+                fn(bad)
+    assert o.cost(200) == pytest.approx(6.0)   # fee 4 + margin 1% x 200
+    assert o.cost(200.0) == o.cost(200)
+
+
+def test_domain_integrity_controls_unchanged():
+    # examples/ci-gate/baseline.csv SAU-YEM controls, as measured on
+    # unmodified 0.7.0: cheapest MoneyGram 2.3%, SmaRT 2.333,
+    # corridor avg 2.401, plan_schedule([200]*12, lam=0.005) = 30.4
+    from sarfwazn.curve import corridor_average
+    base = load_csv("examples/ci-gate/baseline.csv")
+    sau = [o for o in base if o.corridor == "SAU-YEM"]
+    assert len(base) == 94 and len(sau) == 7
+    assert cheapest(sau, 200).firm == "MoneyGram"
+    assert cheapest(sau, 200).cost_pct(200) == pytest.approx(2.3)
+    assert smart_average(sau, 200) == pytest.approx(2.333, abs=0.001)
+    assert corridor_average(sau, 200) == pytest.approx(2.401, abs=0.001)
+    total, _ = plan_schedule([200] * 12, sau, lam=0.005)
+    assert total == pytest.approx(30.4)
