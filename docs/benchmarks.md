@@ -71,3 +71,15 @@ scripts/domain_integrity_benchmark.py, docs/domain-integrity.json
 (pre-registered bars B1-B4; controls identical to 0.7.0: cheapest
 MoneyGram 2.3%, SmaRT 2.333%, corridor avg 2.401%, plan 30.4).
 Headline evaluation above not re-run under this fix.
+
+Resource envelope (0.9.0): named caps refused before allocation --
+horizon <=600 months, max_batch <=36, split grid <=1000 units,
+list_jobs limit 1..1000. Pre-0.9.0 tiny inputs amplified (savings
+months=12000 accepted in 0.793s uncapped; plan T=240
+max_batch=240 0.976s vs 0.013s at 3; split units quadratic and
+unbounded; list_jobs(-1) returned all rows, measured live on
+0.8.0 over the SAU-YEM baseline). Benchmark:
+scripts/resource_envelope_benchmark.py, docs/resource-envelope.json
+(pre-registered bars B1-B5; controls identical to 0.8.0: cheapest
+MoneyGram 2.3%, SmaRT 2.333%, corridor avg 2.401%, plan 30.4).
+Headline evaluation above not re-run under this fix.

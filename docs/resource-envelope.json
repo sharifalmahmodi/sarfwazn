@@ -1,0 +1,143 @@
+{
+  "version": "0.9.0",
+  "legacy_0_8_0_measured_live": {
+    "B1": "savings months=12/1200/12000 accepted 0.001/0.080/0.793s, no upper bound: {\"months\": 10000000} (20 bytes) allocates a 10^7-entry needs list + DP run; CLI --months and plan needs likewise unbounded",
+    "B2": "plan T=240 max_batch=240 0.976s vs max_batch=3 0.013s (75x), max_batch unbounded",
+    "B3": "split units=20/200/500 0.001/0.110/0.259s (quadratic/offer), units unbounded: amount=1e9 step=0.01 -> 10^11-entry DP list",
+    "B4": "list_jobs(-1) and list_jobs(10**9) returned all 300/300 probe jobs",
+    "B5_controls": {
+      "cheapest_firm": "MoneyGram",
+      "cheapest_cost_pct": 2.3,
+      "smart_pct": 2.333,
+      "corridor_average_pct": 2.401,
+      "plan_total_lam_0_005": 30.4
+    },
+    "rejected_candidates": "corridor_report 1880 offers 0.018s (input-proportional); ewma 10^6 values 0.080s (linear); fixed_batch batch=10**9 0.000s at T=12 (horizon-bounded); lam=1e308 plans monthly-only, needs summing to inf refused by name; HTTP body already 5MB-capped (0.5.0); ingest file-proportional"
+  },
+  "fixture": "examples/ci-gate/baseline.csv (94 real 2025Q3 RPW offers; SAU-YEM = 7)",
+  "caps": {
+    "MAX_HORIZON_MONTHS": 600,
+    "MAX_BATCH_MONTHS": 36,
+    "MAX_SPLIT_UNITS": 1000,
+    "MAX_LIST_LIMIT": 1000
+  },
+  "bars": {
+    "B1_horizon_refused_by_name_boundary_600_accepted": true,
+    "B2_max_batch_refused_by_name_boundary_36_accepted": true,
+    "B3_split_grid_refused_by_name_boundary_1000_accepted": true,
+    "B4_list_jobs_limit_refused_by_name_boundary_1000_accepted": true,
+    "B5_controls_unchanged": true
+  },
+  "results": {
+    "B1_horizon": {
+      "savings_months_10000000": {
+        "outcome": "refused",
+        "detail": "ValueError: months: must be <= 600 (resource envelope), got 10000000",
+        "seconds": 0.0
+      },
+      "plan_needs_601": {
+        "outcome": "refused",
+        "detail": "ValueError: needs: horizon is 601 months; limit is 600 months (resource envelope)",
+        "seconds": 0.0
+      },
+      "api_savings_job_months_10000000": {
+        "outcome": "refused",
+        "detail": "job status=error result={'error': 'months: must be <= 600 (resource envelope), got 10000000', 'field': 'months'}"
+      },
+      "cli_plan_months_10000000": {
+        "outcome": "refused",
+        "detail": "exit=3 stderr=error: months: must be <= 600 (resource envelope), got 10000000"
+      },
+      "boundary_savings_months_600": {
+        "outcome": "accepted",
+        "detail": "200",
+        "seconds": 0.0418
+      },
+      "boundary_plan_needs_600": {
+        "outcome": "accepted",
+        "detail": "1520.0",
+        "seconds": 0.03
+      }
+    },
+    "B2_max_batch": {
+      "plan_max_batch_100000": {
+        "outcome": "refused",
+        "detail": "ValueError: max_batch: must be <= 36 (resource envelope), got 100000",
+        "seconds": 0.0
+      },
+      "plan_max_batch_37": {
+        "outcome": "refused",
+        "detail": "ValueError: max_batch: must be <= 36 (resource envelope), got 37",
+        "seconds": 0.0
+      },
+      "boundary_plan_600_max_batch_36": {
+        "outcome": "accepted",
+        "detail": "1520.0",
+        "seconds": 0.5093
+      }
+    },
+    "B3_split_grid": {
+      "split_amount_1e9_step_0.01": {
+        "outcome": "refused",
+        "detail": "ValueError: step: amount/step grid is 100000000000 units; limit is 1000 units (resource envelope) -- increase step or reduce amount",
+        "seconds": 0.0
+      },
+      "split_units_1001": {
+        "outcome": "refused",
+        "detail": "ValueError: step: amount/step grid is 1001 units; limit is 1000 units (resource envelope) -- increase step or reduce amount",
+        "seconds": 0.0
+      },
+      "boundary_split_units_1000": {
+        "outcome": "accepted",
+        "detail": "0.0",
+        "seconds": 2.9495
+      },
+      "control_split_units_20": {
+        "outcome": "accepted",
+        "detail": "0.0",
+        "seconds": 0.0017
+      }
+    },
+    "B4_list_jobs": {
+      "list_jobs_limit_-1": {
+        "outcome": "refused",
+        "detail": "ValueError: limit: must be >= 1, got -1",
+        "seconds": 0.0
+      },
+      "list_jobs_limit_0": {
+        "outcome": "refused",
+        "detail": "ValueError: limit: must be >= 1, got 0",
+        "seconds": 0.0
+      },
+      "list_jobs_limit_1001": {
+        "outcome": "refused",
+        "detail": "ValueError: limit: must be <= 1000 (resource envelope), got 1001",
+        "seconds": 0.0
+      },
+      "boundary_list_jobs_limit_1000": {
+        "outcome": "accepted",
+        "detail": "300",
+        "seconds": 0.0011
+      },
+      "control_list_jobs_limit_20": {
+        "outcome": "accepted",
+        "detail": "20",
+        "seconds": 0.0001
+      }
+    }
+  },
+  "controls": {
+    "offers_2025q3_rows": 5758,
+    "ci_gate_rows": {
+      "baseline": 94,
+      "candidate-pass": 94,
+      "candidate-regressed": 94
+    },
+    "sau_yem_offers": 7,
+    "cheapest_firm": "MoneyGram",
+    "cheapest_cost_pct": 2.3,
+    "smart_pct": 2.333,
+    "corridor_average_pct": 2.401,
+    "plan_total_lam_0_005": 30.4
+  }
+}
