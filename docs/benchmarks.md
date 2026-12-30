@@ -59,3 +59,15 @@ pre-registered bars, only the >0.5pp bar tripped). The full-panel
 headline evaluation above predates this fix and has not been re-run
 under it; $200-anchored figures are unaffected in principle,
 amounts != $200 could move.
+
+Domain integrity (0.8.0): the plausibility band above is enforced
+at Offer construction, not only at file ingest -- pre-0.8.0 direct
+construction bypassed it (fee200=nan gave a NaN corridor average; a
+corrupt fee-1000/margin-0.5 offer priced at -50.0% and was chosen
+by plan_schedule for a -1200.0 total, measured live on 0.7.0 over
+the SAU-YEM baseline). Constraints and amount arguments are
+validated at the same boundary. Benchmark:
+scripts/domain_integrity_benchmark.py, docs/domain-integrity.json
+(pre-registered bars B1-B4; controls identical to 0.7.0: cheapest
+MoneyGram 2.3%, SmaRT 2.333%, corridor avg 2.401%, plan 30.4).
+Headline evaluation above not re-run under this fix.

@@ -1,0 +1,254 @@
+{
+  "version": "0.8.0",
+  "legacy_0_7_0_measured_live": {
+    "B1": "fee200=nan/inf constructed, corridor avg NaN; fee200=True cheapest at 0.5% (SmaRT 1.7); fee200=\"4.0\" unnamed TypeError; margin=1.5 constructed (avg 21.14); corrupt fee-1000/margin-0.5/totals-50 cheapest at -50.0% (SmaRT -15.133, avg -4.149, plan total -1200.0); total_pct_200=999, firm='', period='', margin500=nan constructed",
+    "B2": "max_speed_days=nan silently unconstrained; max_speed_days=-1 excluded everything (cheapest None); pickup_methods=\"Cash\" substring accident; max_speed_days=\"1\" unnamed TypeError",
+    "B3": "cost(nan)=nan, cost(inf)=nan, cost(True) priced USD 1, cost(\"200\") unnamed TypeError",
+    "B4_controls": {
+      "cheapest_firm": "MoneyGram",
+      "cheapest_cost_pct": 2.3,
+      "smart_pct": 2.333,
+      "corridor_average_pct": 2.401,
+      "plan_total_lam_0_005": 30.4
+    }
+  },
+  "fixture": "examples/ci-gate/baseline.csv (94 real 2025Q3 RPW offers; SAU-YEM = 7)",
+  "bars": {
+    "B1_corrupt_offer_grid_refused_by_name": true,
+    "B2_corrupt_constraints_refused_valid_unchanged": true,
+    "B3_amount_grid_refused_by_name": true,
+    "B4_controls_unchanged": true
+  },
+  "results": {
+    "B1_offer_grid": {
+      "fee200=nan": {
+        "outcome": "refused",
+        "detail": "ValueError: fee200 must be a finite number, got nan"
+      },
+      "fee200=inf": {
+        "outcome": "refused",
+        "detail": "ValueError: fee200 must be a finite number, got inf"
+      },
+      "fee200=True": {
+        "outcome": "refused",
+        "detail": "ValueError: fee200 must be a finite number, got True"
+      },
+      "fee200=\"4.0\"": {
+        "outcome": "refused",
+        "detail": "ValueError: fee200 must be a finite number, got '4.0'"
+      },
+      "margin=1.5": {
+        "outcome": "refused",
+        "detail": "ValueError: margin=1.5 is outside (-1, 1); an FX margin is a fraction of the amount sent"
+      },
+      "margin500=nan": {
+        "outcome": "refused",
+        "detail": "ValueError: margin500 must be a finite number, got nan"
+      },
+      "total_pct_200=999": {
+        "outcome": "refused",
+        "detail": "ValueError: total_pct_200=999.000% is outside the documented plausibility band (-2.0, 40.0) (corrupt row?)"
+      },
+      "firm=\"\"": {
+        "outcome": "refused",
+        "detail": "ValueError: firm must be a non-empty string, got ''"
+      },
+      "period=\"\"": {
+        "outcome": "refused",
+        "detail": "ValueError: period must be a non-empty string, got ''"
+      },
+      "corrupt_cheap_fee-1000_margin-0.5_totals-50": {
+        "outcome": "refused",
+        "detail": "ValueError: total_pct_200=-50.000% is outside the documented plausibility band (-2.0, 40.0) (corrupt row?)"
+      },
+      "plausible_totals_impossible_modelled_cost": {
+        "outcome": "refused",
+        "detail": "ValueError: modelled cost_pct(200)=-50.000% is outside the documented plausibility band (-2.0, 40.0) (corrupt row?)"
+      }
+    },
+    "B2_constraints_grid": {
+      "pickup_methods=\"Cash\"": {
+        "outcome": "refused",
+        "detail": "ValueError: pickup_methods must be a tuple/list of non-empty strings, got str 'Cash' (a bare string is not a list)"
+      },
+      "firm_types=\"Bank\"": {
+        "outcome": "refused",
+        "detail": "ValueError: firm_types must be a tuple/list of non-empty strings, got str 'Bank' (a bare string is not a list)"
+      },
+      "exclude_firms=\"X\"": {
+        "outcome": "refused",
+        "detail": "ValueError: exclude_firms must be a tuple/list of non-empty strings, got str 'X' (a bare string is not a list)"
+      },
+      "pickup_methods=('Cash','')": {
+        "outcome": "refused",
+        "detail": "ValueError: pickup_methods entries must be non-empty strings, got ''"
+      },
+      "max_speed_days=nan": {
+        "outcome": "refused",
+        "detail": "ValueError: max_speed_days must be a number >= 0 or +inf (unconstrained), got nan"
+      },
+      "max_speed_days=-1": {
+        "outcome": "refused",
+        "detail": "ValueError: max_speed_days must be a number >= 0 or +inf (unconstrained), got -1"
+      },
+      "max_speed_days=-inf": {
+        "outcome": "refused",
+        "detail": "ValueError: max_speed_days must be a number >= 0 or +inf (unconstrained), got -inf"
+      },
+      "max_speed_days=\"1\"": {
+        "outcome": "refused",
+        "detail": "ValueError: max_speed_days must be a number >= 0 or +inf (unconstrained), got '1'"
+      },
+      "max_speed_days=True": {
+        "outcome": "refused",
+        "detail": "ValueError: max_speed_days must be a number >= 0 or +inf (unconstrained), got True"
+      },
+      "min_coverage=\"Medium\"": {
+        "outcome": "refused",
+        "detail": "ValueError: min_coverage must be \"High\" or empty, got 'Medium'"
+      },
+      "min_coverage=1": {
+        "outcome": "refused",
+        "detail": "ValueError: min_coverage must be a string, got 1"
+      }
+    },
+    "B2_valid_constraints": {
+      "pickup_methods_list_normalised": [
+        "Cash"
+      ],
+      "max_speed_days": 1,
+      "min_coverage_case_normalised": "High",
+      "default_describe": "unconstrained",
+      "zero_speed_kept": 0,
+      "inf_speed_kept": true
+    },
+    "B3_amount_grid": {
+      "nan": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got nan"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got nan"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got nan"
+        }
+      },
+      "inf": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got inf"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got inf"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got inf"
+        }
+      },
+      "-inf": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got -inf"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got -inf"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got -inf"
+        }
+      },
+      "True": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got True"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got True"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got True"
+        }
+      },
+      "\"200\"": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got '200'"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got '200'"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got '200'"
+        }
+      },
+      "0": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got 0"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got 0"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got 0"
+        }
+      },
+      "-200": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got -200"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got -200"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got -200"
+        }
+      },
+      "None": {
+        "fee": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got None"
+        },
+        "margin_at": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got None"
+        },
+        "cost": {
+          "outcome": "refused",
+          "detail": "ValueError: amount must be a finite positive number, got None"
+        }
+      }
+    }
+  },
+  "controls": {
+    "offers_2025q3_rows": 5758,
+    "ci_gate_rows": {
+      "baseline": 94,
+      "candidate-pass": 94,
+      "candidate-regressed": 94
+    },
+    "sau_yem_offers": 7,
+    "cheapest_firm": "MoneyGram",
+    "cheapest_cost_pct": 2.3,
+    "smart_pct": 2.333,
+    "corridor_average_pct": 2.401,
+    "plan_total_lam_0_005": 30.4
+  }
+}
