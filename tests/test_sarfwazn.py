@@ -726,3 +726,78 @@ def test_domain_integrity_controls_unchanged():
     assert corridor_average(sau, 200) == pytest.approx(2.401, abs=0.001)
     total, _ = plan_schedule([200] * 12, sau, lam=0.005)
     assert total == pytest.approx(30.4)
+
+
+# --- 0.9.0: resource envelope (tiny inputs cannot amplify) ---
+
+def test_horizon_capped_by_name_boundary_accepted():
+    from sarfwazn.analytics import savings_vs_average
+    # 0.8.0: months unbounded (12000 accepted in 0.793s); a 20-byte
+    # {"months": 10000000} job allocated a 10^7-entry needs list
+    with pytest.raises(ValueError, match="months"):
+        savings_vs_average(OFFERS, 200, 601)
+    with pytest.raises(ValueError, match="needs"):
+        plan_schedule([200] * 601, OFFERS)
+    # boundary: 600 months (50 years) still plans
+    total, _ = plan_schedule([200] * 600, OFFERS)
+    assert total > 0
+    assert savings_vs_average(OFFERS, 200, 600)["n_sends"] > 0
+    # worker door: refused by field name, job recorded as error
+    store = Store(":memory:")
+    store.add_snapshot("t", OFFERS)
+    from sarfwazn.worker import process_one
+    jid = store.enqueue("savings", {"corridor": "SAU-YEM",
+                                    "months": 10_000_000})
+    assert process_one(store, jid)
+    job = store.job(jid)
+    assert job["status"] == "error"
+    assert json.loads(job["result"])["field"] == "months"
+
+
+def test_max_batch_capped_by_name_boundary_accepted():
+    # 0.8.0: T=240 max_batch=240 took 0.976s vs 0.013s at 3 (75x)
+    with pytest.raises(ValueError, match="max_batch"):
+        plan_schedule([200] * 12, OFFERS, max_batch=37)
+    with pytest.raises(ValueError, match="max_batch"):
+        plan_schedule([200] * 12, OFFERS, max_batch=100_000)
+    total, sends = plan_schedule([200] * 36, OFFERS, max_batch=36)
+    assert total > 0 and sends
+
+
+def test_split_grid_capped_by_name_boundary_accepted():
+    # 0.8.0: units=amount/step unbounded and quadratic per offer;
+    # amount=1e9 step=0.01 asked for a 10^11-entry DP list
+    with pytest.raises(ValueError, match="step"):
+        split_send_gain(OFFERS, 1e9, step=0.01)
+    with pytest.raises(ValueError, match="step"):
+        split_send_gain(OFFERS, 50050, step=50)   # 1001 units
+    assert split_send_gain(OFFERS, 1000) == pytest.approx(0.0, abs=0.05)
+    # boundary 1000 units accepted (small offer set keeps it fast)
+    assert split_send_gain(OFFERS[:1], 50000, step=50) == \
+        pytest.approx(0.0, abs=0.05)
+
+
+def test_list_jobs_limit_capped_by_name():
+    # 0.8.0: limit=-1 / 10**9 returned every job row
+    store = Store(":memory:")
+    for _ in range(5):
+        store.enqueue("plan", {"corridor": "SAU-YEM"})
+    for bad in (-1, 0, 1001, 10 ** 9):
+        with pytest.raises(ValueError, match="limit"):
+            store.list_jobs(bad)
+    assert len(store.list_jobs(1000)) == 5   # boundary accepted
+    assert len(store.list_jobs(2)) == 2
+    assert len(store.list_jobs()) == 5       # default 20 unchanged
+
+
+def test_resource_envelope_controls_unchanged():
+    from sarfwazn.curve import corridor_average
+    base = load_csv("examples/ci-gate/baseline.csv")
+    sau = [o for o in base if o.corridor == "SAU-YEM"]
+    assert len(base) == 94 and len(sau) == 7
+    assert cheapest(sau, 200).firm == "MoneyGram"
+    assert cheapest(sau, 200).cost_pct(200) == pytest.approx(2.3)
+    assert smart_average(sau, 200) == pytest.approx(2.333, abs=0.001)
+    assert corridor_average(sau, 200) == pytest.approx(2.401, abs=0.001)
+    total, _ = plan_schedule([200] * 12, sau, lam=0.005)
+    assert total == pytest.approx(30.4)
