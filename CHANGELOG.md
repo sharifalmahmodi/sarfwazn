@@ -1,4 +1,41 @@
 # Changelog
+## 0.9.0 — 2026-12-30
+Resource envelope. The 0.4.0 contract checked sign/type but set no
+upper bound, so tiny inputs amplified into huge work (measured
+live on unmodified 0.8.0, pre-registered bars B1-B5,
+examples/ci-gate/baseline.csv SAU-YEM 7 offers; controls cheapest
+MoneyGram 2.3%, SmaRT 2.333, corridor avg 2.401, plan total
+30.4): savings months=12/1200/12000 accepted 0.001/0.080/0.793s
+with no cap, so a 20-byte {"months": 10000000} job or CLI
+--months 10000000 allocated a 10^7-entry needs list and ran the
+DP over it; plan T=240 max_batch=240 took 0.976s vs 0.013s at
+max_batch=3 (75x, deviation sums cubic-ish in the window),
+max_batch unbounded; split_send_gain units=amount/step unbounded
+and quadratic per offer (units=20/200/500: 0.001/0.110/0.259s;
+amount=1e9 step=0.01 asks for a 10^11-entry DP list);
+Store.list_jobs limit=-1/10**9 returned all 300/300 probe jobs.
+Fix: named caps in request.py refused before allocation at every
+door (SDK, API/worker job recorded error with field, CLI exit 3,
+SDK client): horizon needs/months <=600, max_batch <=36, split
+grid <=1000 units, list_jobs limit 1..1000; boundary values
+accepted (600-month plan, 600x36 in 0.52s, 1000-unit split grid
+2.77s on 7 offers -- stated, not hidden). Rejected candidates,
+measured not capped: corridor analytics input-proportional
+(1,880 offers 0.018s), EWMA linear (10^6 values 0.080s),
+fixed_batch batch=10**9 horizon-bounded (0.000s at T=12),
+lam=1e308 plans monthly-only and needs summing to inf already
+refused by name, HTTP body already 5MB-capped (0.5.0), ingest
+file-proportional. Controls identical (5,758 + 94x3 load;
+MoneyGram 2.3%, SmaRT 2.333, avg 2.401, plan 30.4). Declared
+losses (breaking): horizons >600 months, max_batch >36, split
+grids >1000 units and list_jobs pages >1000 (or <=0) now refused
+by name instead of running. Residual: split_send_gain with
+step>amount still returns a meaningless gain (measured 46.0pp at
+amount=10 step=100) -- a correctness slice, not capped here;
+offer-count multiplier on plan/split remains input-proportional.
+Headline backtest unchanged, not re-run.
+scripts/resource_envelope_benchmark.py + docs/resource-envelope.json,
+screenshot 11, 49 tests.
 ## 0.8.0 — 2026-12-30
 Domain integrity. 0.7.0 validated the file doors and re-validated
 in corridor_report/gate/store, but direct Offer construction (SDK

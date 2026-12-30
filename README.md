@@ -169,7 +169,7 @@ snapshot prices, thresholds are the operator's choice; corridors
 present in only one snapshot are reported, not compared. Headline
 backtest unchanged, not re-run. 37 tests. Not listed on the GitHub
 Marketplace — that external listing is the owner's decision; the
-action is usable today via `uses: sharifalmahmodi/sarfwazn@v0.8.0`.
+action is usable today via `uses: sharifalmahmodi/sarfwazn@v0.9.0`.
 
 ![CI corridor-cost gate output](docs/screenshots/08-ci-gate.png)
 *Screenshot 08 is a labelled rendering of the real gate output in
@@ -260,6 +260,51 @@ are refused; headline backtest unchanged, not re-run. 44 tests.
 *Screenshot 10 is a labelled rendering of the real benchmark output
 in `docs/domain-integrity.json` (reproduce:
 `scripts/domain_integrity_benchmark.py`).*
+
+### 0.9.0 — resource envelope (tiny inputs cannot amplify)
+
+The 0.4.0 contract checked sign and type but set no upper bound, so
+tiny inputs amplified into huge work. Measured live on unmodified
+0.8.0 (pre-registered bars, `scripts/resource_envelope_benchmark.py`,
+SAU-YEM baseline, 7 offers; controls: cheapest MoneyGram 2.3%,
+SmaRT 2.333%, corridor avg 2.401%, plan total 30.4):
+`savings_vs_average` accepted `months=12000` in 0.793s with no cap
+anywhere, so a 20-byte `{"months": 10000000}` savings job — or CLI
+`--months 10000000` — allocated a 10^7-entry needs list and ran the
+DP over it; `plan_schedule` at T=240, `max_batch=240` took 0.976s
+vs 0.013s at `max_batch=3` (75x, deviation sums are cubic-ish in the
+batch window) with `max_batch` unbounded, so one tiny JSON could
+multiply both amplifications; `split_send_gain`'s grid
+`units=amount/step` was unbounded and quadratic per offer
+(units=500: 0.259s; `amount=1e9, step=0.01` asks for a 10^11-entry
+DP list from two numbers); and `Store.list_jobs(limit=-1)` /
+`limit=10**9` returned every job row (300/300 in the probe).
+0.9.0 adds named caps refused before allocation, at every door
+(SDK, API/worker job, CLI exit 3, SDK client): horizon
+`needs`/`months` <= 600 months, `max_batch` <= 36, split grid
+<= 1000 units, `list_jobs` limit within 1..1000 — each far beyond
+the documented use (12-month plans, `max_batch=3`, step 50 on
+$1,000, `list_jobs(20)`), and boundary values stay accepted
+(600-month plan and 600x36 batch measured in the benchmark;
+1000-unit split grid 2.77s on 7 offers, stated not hidden).
+Candidates measured and rejected, not capped: corridor analytics
+are input-proportional (1,880 offers, 0.018s), EWMA is linear
+(10^6 values, 0.080s), `fixed_batch` with `batch=10**9` is
+horizon-bounded (0.000s at T=12), huge `lam`/amounts do not
+overflow silently (`lam=1e308` plans monthly-only; needs summing
+to inf are refused by name since 0.8.0), the HTTP body was already
+5MB-capped in 0.5.0, and ingest is file-proportional. Controls
+unchanged (examples load 5,758 + 94x3; SAU-YEM cheapest MoneyGram
+2.3%, SmaRT 2.333%, corridor avg 2.401%, plan total 30.4).
+Declared losses (breaking): horizons over 600 months, batch
+windows over 36, split grids over 1000 units and job pages over
+1000 rows are now refused by name instead of running; headline
+backtest unchanged, not re-run. 49 tests.
+
+![Resource-envelope benchmark output](docs/screenshots/11-resource-envelope.png)
+*Screenshot 11 is a labelled rendering of the real benchmark output
+in `docs/resource-envelope.json` (reproduce:
+`scripts/resource_envelope_benchmark.py`).*
 
 ## Why this exists
 
