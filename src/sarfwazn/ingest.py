@@ -12,7 +12,8 @@ import csv
 import json
 import math
 
-from .domain import Offer
+from .domain import (OFFER_PCT_BAND, OFFER_REQUIRED_NUMERIC,
+                     OFFER_REQUIRED_TEXT, Offer, check_offer_fields)
 
 FIELDS = ["period", "source_code", "source_name", "dest_code", "dest_name",
           "firm", "firm_type", "pickup_method", "payment_instrument",
@@ -47,6 +48,17 @@ def offer_from_rpw_row(row: dict) -> Offer | None:
         return None
     if not (-2 < total200 < 40 and -2 < total500 < 40):
         return None  # documented plausibility filter, docs/benchmarks.md
+    try:
+        return _offer_from_rpw_row(row, total200, total500,
+                                   margin200, margin500)
+    except ValueError:
+        # 0.8.0: Offer validates at construction; an implausible RPW
+        # row (e.g. margin outside (-1, 1) with in-band totals) is
+        # still filtered to None here, never raised to the caller.
+        return None
+
+
+def _offer_from_rpw_row(row, total200, total500, margin200, margin500):
     return Offer(
         period=str(row["period"]),
         source_code=str(row["source_code"]), source_name=str(row["source_name"]),
@@ -78,51 +90,31 @@ def offer_from_rpw_row(row: dict) -> Offer | None:
 # ranking, planning and gating. A multi-period *panel* file still
 # loads (evaluation needs it); single-period semantics are enforced
 # where a snapshot is assumed (require_single_period below).
-_REQUIRED_TEXT = ("period", "source_code", "source_name", "dest_code",
-                  "dest_name", "firm")
-_REQUIRED_NUMERIC = ("fee200", "fee500", "margin",
-                     "total_pct_200", "total_pct_500")
-# Documented RPW plausibility band for a total-cost percentage
-# (offer_from_rpw_row); applied to the published totals and to the
-# modelled cost at both measured amounts, which is the same quantity
-# estimated from fee+margin.
-_PCT_BAND = (-2.0, 40.0)
+# 0.8.0: the rules themselves moved to domain.check_offer_fields so
+# Offer.__post_init__ applies them to every construction; these
+# aliases keep the ingest-side names, and validate_offer below keeps
+# its API (re-check with a location prefix, e.g. for an offer whose
+# fields were forced past the frozen dataclass).
+_REQUIRED_TEXT = OFFER_REQUIRED_TEXT
+_REQUIRED_NUMERIC = OFFER_REQUIRED_NUMERIC
+_PCT_BAND = OFFER_PCT_BAND
 
 
 def validate_offer(offer: Offer, where: str) -> Offer:
     """Refuse a corrupt offer by field name; return it unchanged."""
-    for f in _REQUIRED_TEXT:
-        value = getattr(offer, f)
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"{where}: {f} must be a non-empty string, "
-                             f"got {value!r}")
-    for f in ("firm_type", "pickup_method", "payment_instrument",
-              "speed", "coverage"):
-        value = getattr(offer, f)
-        if not isinstance(value, str):
-            raise ValueError(f"{where}: {f} must be a string, got {value!r}")
-    for f in _REQUIRED_NUMERIC + ("margin500",):
-        value = getattr(offer, f)
-        if value is None and f == "margin500":
-            continue
-        if isinstance(value, bool) or not isinstance(value, (int, float)) \
-                or not math.isfinite(value):
-            raise ValueError(f"{where}: {f} must be a finite number, "
-                             f"got {value!r}")
-    for f in ("margin", "margin500"):
-        value = getattr(offer, f)
-        if value is not None and not -1.0 < value < 1.0:
-            raise ValueError(f"{where}: {f}={value!r} is outside (-1, 1); "
-                             "an FX margin is a fraction of the amount sent")
-    for f, pct in (("total_pct_200", offer.total_pct_200),
-                   ("total_pct_500", offer.total_pct_500),
-                   ("modelled cost_pct(200)", offer.cost_pct(200)),
-                   ("modelled cost_pct(500)", offer.cost_pct(500))):
-        if not _PCT_BAND[0] < pct < _PCT_BAND[1]:
-            raise ValueError(
-                f"{where}: {f}={pct:.3f}% is outside the documented "
-                f"plausibility band {_PCT_BAND} (corrupt row?)")
-    return offer
+    return check_offer_fields(offer, where)
+
+
+def _construct(where: str, **fields) -> Offer:
+    """Build an Offer from a file row, naming row/item + field.
+
+    Construction already validates (0.8.0); this only adds the
+    file location the domain cannot know.
+    """
+    try:
+        return Offer(**fields)
+    except ValueError as exc:
+        raise ValueError(f"{where}: {exc}") from None
 
 
 def require_single_period(offers, label: str = "snapshot"):
@@ -169,7 +161,8 @@ def load_csv(path) -> list:
             where = f"{path} row {n}"
             if None in row:  # more values than header columns
                 raise ValueError(f"{where}: more values than columns")
-            offers.append(validate_offer(Offer(
+            offers.append(_construct(
+                where,
                 period=row["period"], source_code=row["source_code"],
                 source_name=row["source_name"], dest_code=row["dest_code"],
                 dest_name=row["dest_name"], firm=row["firm"],
@@ -189,7 +182,7 @@ def load_csv(path) -> list:
                 margin500=(_csv_number(row, "margin500", where)
                            if row.get("margin500") not in (None, "")
                            else None),
-            ), where))
+            ))
     return offers
 
 
@@ -223,7 +216,7 @@ def load_json(path) -> list:
                    if f not in row]
         if missing:
             raise ValueError(f"{where}: missing required field(s) {missing}")
-        offers.append(validate_offer(Offer(**row), where))
+        offers.append(_construct(where, **row))
     return offers
 
 

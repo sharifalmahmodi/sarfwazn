@@ -26,6 +26,84 @@ SPEED_DAYS = {
     "6 days or more": 7.0,
 }
 
+# 0.8.0 domain integrity. 0.7.0 validated the file doors
+# (load_csv/load_json) and re-validated in corridor_report/gate/store,
+# but direct Offer construction -- the SDK door, dataclasses.replace --
+# bypassed all of it (measured live on 0.7.0, SAU-YEM baseline):
+# fee200=nan constructed and corridor_average returned NaN silently;
+# fee200=True became the cheapest offer at 0.5%; fee200="4.0" crashed
+# unnamed in cost(); margin=1.5 constructed (corridor avg 21.14%);
+# fee200=fee500=-1000, margin=-0.5 constructed, became cheapest at
+# -50.0% and plan_schedule chose it for a -1200.0 total. The rules
+# therefore live here, in the domain, and Offer.__post_init__ applies
+# them to every construction; ingest.validate_offer re-checks with a
+# caller-supplied location prefix (e.g. after object.__setattr__
+# bypass on the frozen dataclass).
+OFFER_REQUIRED_TEXT = ("period", "source_code", "source_name",
+                       "dest_code", "dest_name", "firm")
+OFFER_OPTIONAL_TEXT = ("firm_type", "pickup_method",
+                       "payment_instrument", "speed", "coverage")
+OFFER_REQUIRED_NUMERIC = ("fee200", "fee500", "margin",
+                          "total_pct_200", "total_pct_500")
+# Documented RPW plausibility band for a total-cost percentage
+# (ingest.offer_from_rpw_row); applied to the published totals and to
+# the modelled cost at both measured amounts, which is the same
+# quantity estimated from fee+margin.
+OFFER_PCT_BAND = (-2.0, 40.0)
+
+
+def check_offer_fields(offer, where: str = ""):
+    """Refuse a corrupt offer by field name; return it unchanged.
+
+    ``where`` prefixes every message (a file row, a snapshot label);
+    empty for direct construction, where the field name alone is the
+    refusal. Rules are exactly the 0.7.0 ingest rules, moved here.
+    """
+    prefix = f"{where}: " if where else ""
+    for f in OFFER_REQUIRED_TEXT:
+        value = getattr(offer, f)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{prefix}{f} must be a non-empty string, "
+                             f"got {value!r}")
+    for f in OFFER_OPTIONAL_TEXT:
+        value = getattr(offer, f)
+        if not isinstance(value, str):
+            raise ValueError(f"{prefix}{f} must be a string, got {value!r}")
+    for f in OFFER_REQUIRED_NUMERIC + ("margin500",):
+        value = getattr(offer, f)
+        if value is None and f == "margin500":
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not math.isfinite(value):
+            raise ValueError(f"{prefix}{f} must be a finite number, "
+                             f"got {value!r}")
+    for f in ("margin", "margin500"):
+        value = getattr(offer, f)
+        if value is not None and not -1.0 < value < 1.0:
+            raise ValueError(f"{prefix}{f}={value!r} is outside (-1, 1); "
+                             "an FX margin is a fraction of the amount sent")
+    for f, pct in (("total_pct_200", offer.total_pct_200),
+                   ("total_pct_500", offer.total_pct_500),
+                   ("modelled cost_pct(200)", offer.cost_pct(200)),
+                   ("modelled cost_pct(500)", offer.cost_pct(500))):
+        if not OFFER_PCT_BAND[0] < pct < OFFER_PCT_BAND[1]:
+            raise ValueError(
+                f"{prefix}{f}={pct:.3f}% is outside the documented "
+                f"plausibility band {OFFER_PCT_BAND} (corrupt row?)")
+    return offer
+
+
+def _check_amount(amount) -> float:
+    """0.8.0: amount is part of the domain contract too. Pre-0.8.0
+    cost(nan) and cost(inf) returned nan silently, cost(True) priced
+    a USD 1 send, and cost("200") crashed with an unnamed TypeError.
+    Valid amounts are returned unchanged (byte-identical results)."""
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)) \
+            or not math.isfinite(amount) or amount <= 0:
+        raise ValueError(
+            f"amount must be a finite positive number, got {amount!r}")
+    return amount
+
 
 @dataclass(frozen=True)
 class Offer:
@@ -59,6 +137,11 @@ class Offer:
     total_pct_500: float = 0.0
     margin500: float | None = None
 
+    def __post_init__(self):
+        # 0.8.0: every construction is validated, not just file
+        # ingest -- a corrupt Offer cannot exist to be priced.
+        check_offer_fields(self)
+
     @property
     def corridor(self) -> str:
         return f"{self.source_code}-{self.dest_code}"
@@ -84,8 +167,7 @@ class Offer:
         overstate small sends and understate large ones, because real
         fee schedules are tiered.
         """
-        if amount <= 0:
-            raise ValueError("amount must be positive")
+        _check_amount(amount)
         slope = (self.fee500 - self.fee200) / 300.0
         return max(self.fee200 + slope * (amount - 200.0), 0.0)
 
@@ -105,6 +187,7 @@ class Offer:
         at tiers we cannot see. margin500=None (old files, unmeasured)
         returns margin everywhere: byte-identical to 0.2.0.
         """
+        _check_amount(amount)
         if self.margin500 is None or amount <= 200.0:
             return self.margin
         if amount >= 500.0:
@@ -139,13 +222,55 @@ class Offer:
 
 @dataclass
 class Constraints:
-    """Hard constraints a real recipient imposes on the choice."""
+    """Hard constraints a real recipient imposes on the choice.
+
+    0.8.0: validated at construction, like Offer. The 0.4.0 request
+    contract guarded the API/CLI/worker doors, but direct construction
+    bypassed it (measured live on 0.7.0): max_speed_days=nan was
+    silently unconstrained (speed > nan is False), max_speed_days=-1
+    silently excluded every offer, pickup_methods="Cash" worked only
+    by substring accident ("Cash" in "Cash"), and max_speed_days="1"
+    crashed unnamed in allows(). Lists are accepted and normalised
+    to tuples; a bare string is refused by name.
+    """
 
     pickup_methods: tuple = ()          # e.g. ("Cash",) for unbanked recipients
     max_speed_days: float = math.inf
     firm_types: tuple = ()              # e.g. exclude ("Bank",)
     exclude_firms: tuple = ()
     min_coverage: str = ""              # "High" requires high receiving coverage
+
+    def __post_init__(self):
+        for f in ("pickup_methods", "firm_types", "exclude_firms"):
+            value = getattr(self, f)
+            if not isinstance(value, (list, tuple)):
+                raise ValueError(
+                    f"{f} must be a tuple/list of non-empty strings, "
+                    f"got {type(value).__name__} {value!r} "
+                    "(a bare string is not a list)")
+            for item in value:
+                if not isinstance(item, str) or not item.strip():
+                    raise ValueError(
+                        f"{f} entries must be non-empty strings, "
+                        f"got {item!r}")
+            setattr(self, f, tuple(value))
+        value = self.max_speed_days
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or math.isnan(value) or value < 0:
+            raise ValueError(
+                "max_speed_days must be a number >= 0 or +inf "
+                f"(unconstrained), got {value!r}")
+        coverage = self.min_coverage
+        if not isinstance(coverage, str):
+            raise ValueError(
+                f"min_coverage must be a string, got {coverage!r}")
+        if coverage.strip().lower() == "high":
+            self.min_coverage = "High"
+        elif coverage.strip() == "":
+            self.min_coverage = ""
+        else:
+            raise ValueError(
+                f'min_coverage must be "High" or empty, got {coverage!r}')
 
     def allows(self, offer: Offer) -> bool:
         if self.pickup_methods and offer.pickup_method not in self.pickup_methods:
