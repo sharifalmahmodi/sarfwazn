@@ -163,6 +163,11 @@ class Store:
             return dict(row) if row else None
 
     def list_jobs(self, limit=20):
+        # 0.9.0: limit=-1 meant "all rows" in SQLite and a huge
+        # limit read the whole jobs table; cap the page by name.
+        from .request import MAX_LIST_LIMIT, whole_number
+        limit = whole_number("limit", limit, minimum=1,
+                             maximum=MAX_LIST_LIMIT)
         with self.lock:
             return [dict(r) for r in self.db.execute(
                 "SELECT * FROM jobs ORDER BY id DESC LIMIT ?", (limit,))]

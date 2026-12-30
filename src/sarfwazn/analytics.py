@@ -11,7 +11,7 @@ from statistics import mean, median
 
 from .curve import corridor_average, smart_average
 from .domain import Constraints
-from .request import finite_number, whole_number
+from .request import MAX_HORIZON_MONTHS, finite_number, whole_number
 from .ingest import group_by_corridor, require_single_period, validate_offer
 
 SDG_TARGET_PCT = 3.0
@@ -76,7 +76,9 @@ def savings_vs_average(offers, monthly_need: float = 200.0, months: int = 12,
     from .sarfwazn import monthly_baseline, plan_schedule
     monthly_need = finite_number("monthly_need", monthly_need, minimum=0.0,
                                  exclusive_minimum=True)
-    months = whole_number("months", months, minimum=1)
+    # 0.9.0: cap before [monthly_need] * months allocates.
+    months = whole_number("months", months, minimum=1,
+                          maximum=MAX_HORIZON_MONTHS)
     needs = [monthly_need] * months
     total_need = sum(needs)
     avg_cost = corridor_average(offers, monthly_need) / 100 * total_need

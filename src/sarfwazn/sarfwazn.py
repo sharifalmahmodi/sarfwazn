@@ -64,7 +64,8 @@ from __future__ import annotations
 
 from .curve import filter_offers
 from .domain import Constraints, Offer, Send
-from .request import (RequestContractError, finite_number, parse_needs,
+from .request import (MAX_BATCH_MONTHS, MAX_SPLIT_UNITS,
+                      RequestContractError, finite_number, parse_needs,
                       whole_number)
 
 INF = float("inf")
@@ -95,7 +96,10 @@ def plan_schedule(needs, offers_by_month, lam: float = 0.005,
     # used to pass `n <= 0` (comparisons are False) and poison the DP.
     needs = parse_needs(needs)
     lam = finite_number("lam", lam, minimum=0.0)
-    max_batch = whole_number("max_batch", max_batch, minimum=1)
+    # 0.9.0: horizon (parse_needs) and batch window are capped
+    # before the DP allocates; see request.py resource envelope.
+    max_batch = whole_number("max_batch", max_batch, minimum=1,
+                             maximum=MAX_BATCH_MONTHS)
     if cap is not None:
         cap = finite_number("cap", cap, minimum=0.0, exclusive_minimum=True)
     T = len(needs)
@@ -200,6 +204,13 @@ def split_send_gain(offers, amount: float, step: float = 50.0,
     if not offers:
         raise RequestContractError("offers", "must be non-empty")
     units = int(round(amount / step))
+    if units > MAX_SPLIT_UNITS:
+        # 0.9.0: refuse before allocating the DP grid; the grid is
+        # quadratic in units per offer (0.8.0: units=500, 0.259s).
+        raise RequestContractError(
+            "step", f"amount/step grid is {units} units; limit is "
+                    f"{MAX_SPLIT_UNITS} units (resource envelope) -- "
+                    "increase step or reduce amount")
     minu = int(round(min_chunk / step))
     dp = [INF] * (units + 1)
     dp[0] = 0.0

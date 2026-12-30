@@ -2,8 +2,8 @@
 import json
 import urllib.request
 
-from .request import (finite_number, parse_constraints, parse_needs,
-                      whole_number)
+from .request import (MAX_BATCH_MONTHS, finite_number,
+                      parse_constraints, parse_needs, whole_number)
 
 
 class SarfWaznClient:
@@ -31,7 +31,8 @@ class SarfWaznClient:
             "corridor": corridor,
             "needs": parse_needs(needs) if needs is not None else [200.0] * 12,
             "lam": finite_number("lam", lam, minimum=0.0),
-            "max_batch": whole_number("max_batch", max_batch, minimum=1),
+            "max_batch": whole_number("max_batch", max_batch, minimum=1,
+                                      maximum=MAX_BATCH_MONTHS),
             "constraints": constraints or {},
             "cap": (None if cap is None else
                     finite_number("cap", cap, minimum=0.0,

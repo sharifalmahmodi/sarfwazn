@@ -12,7 +12,8 @@ from .domain import Constraints
 from .gate import compare_snapshots, format_gate_text
 from .ingest import dedupe, load_csv
 from .report import arabic_sheet
-from .request import RequestContractError, finite_number, whole_number
+from .request import (MAX_BATCH_MONTHS, MAX_HORIZON_MONTHS,
+                      RequestContractError, finite_number, whole_number)
 from .store import Store
 from .worker import run_job
 
@@ -104,9 +105,12 @@ def _main(argv=None):
     if args.cmd == "plan":
         monthly = finite_number("monthly", args.monthly, minimum=0.0,
                                 exclusive_minimum=True)
-        months = whole_number("months", args.months, minimum=1)
+        # 0.9.0: cap before [monthly] * months allocates (exit 3).
+        months = whole_number("months", args.months, minimum=1,
+                              maximum=MAX_HORIZON_MONTHS)
         lam = finite_number("lam", args.lam, minimum=0.0)
-        max_batch = whole_number("max_batch", args.max_batch, minimum=1)
+        max_batch = whole_number("max_batch", args.max_batch, minimum=1,
+                                 maximum=MAX_BATCH_MONTHS)
         cap = (None if args.cap is None else
                finite_number("cap", args.cap, minimum=0.0,
                              exclusive_minimum=True))

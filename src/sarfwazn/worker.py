@@ -5,7 +5,8 @@ import json
 
 from .analytics import corridor_report, savings_vs_average, sdg_summary
 from .curve import regret_report
-from .request import (RequestContractError, check_payload_keys,
+from .request import (MAX_BATCH_MONTHS, MAX_HORIZON_MONTHS,
+                      RequestContractError, check_payload_keys,
                       finite_number, parse_common, parse_constraints,
                       parse_needs, whole_number)
 from .sarfwazn import monthly_baseline, plan_schedule
@@ -40,7 +41,7 @@ def run_job(store, kind, payload) -> dict:
                  else [200.0] * 12)
         lam = finite_number("lam", payload.get("lam", 0.005), minimum=0.0)
         max_batch = whole_number("max_batch", payload.get("max_batch", 3),
-                                 minimum=1)
+                                 minimum=1, maximum=MAX_BATCH_MONTHS)
         cap = payload.get("cap")
         if cap is not None:
             cap = finite_number("cap", cap, minimum=0.0,
@@ -74,7 +75,8 @@ def run_job(store, kind, payload) -> dict:
     monthly_need = finite_number("monthly_need",
                                  payload.get("monthly_need", 200.0),
                                  minimum=0.0, exclusive_minimum=True)
-    months = whole_number("months", payload.get("months", 12), minimum=1)
+    months = whole_number("months", payload.get("months", 12), minimum=1,
+                          maximum=MAX_HORIZON_MONTHS)
     return savings_vs_average(offers, monthly_need, months, constraints)
 
 

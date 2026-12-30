@@ -20,6 +20,26 @@ import math
 
 from .domain import Constraints
 
+# 0.9.0 resource envelope. The 0.4.0 contract checked sign/type but
+# set no upper bound, so tiny inputs amplified into huge work
+# (measured live on unmodified 0.8.0, SAU-YEM 7 offers): savings
+# months=12000 accepted in 0.793s and months has no cap, so a
+# 20-byte {"months": 10000000} job allocates a 10^7-entry needs list
+# and runs the DP over it; plan T=240 max_batch=240 took 0.976s vs
+# 0.013s at max_batch=3 (deviation sums make it cubic-ish in the
+# batch window); split_send_gain units=amount/step=500 took 0.259s
+# and grows quadratically per offer, with units unbounded (amount=
+# 1e9, step=0.01 asks for a 10^11-entry DP list); Store.list_jobs
+# limit=-1/10**9 returned every row (300/300 in the probe). Named
+# caps, refused before allocation; boundary values stay accepted:
+# a 50-year horizon, a 3-year batch window, a 1000-unit split grid
+# and a 1000-row job page are each far beyond the documented use
+# (12-month plans, max_batch=3, step=50 on USD 1000, list_jobs(20)).
+MAX_HORIZON_MONTHS = 600
+MAX_BATCH_MONTHS = 36
+MAX_SPLIT_UNITS = 1000
+MAX_LIST_LIMIT = 1000
+
 
 class RequestContractError(ValueError):
     """A request field is present but invalid; ``field`` names it."""
@@ -48,7 +68,7 @@ def finite_number(field, value, *, minimum=None, exclusive_minimum=False):
     return value
 
 
-def whole_number(field, value, *, minimum=1):
+def whole_number(field, value, *, minimum=1, maximum=None):
     if isinstance(value, bool) or not isinstance(value, int):
         # JSON 3.0 is a float; accept only integral values explicitly.
         if _is_number(value) and math.isfinite(value) and float(value).is_integer():
@@ -59,6 +79,10 @@ def whole_number(field, value, *, minimum=1):
     if value < minimum:
         raise RequestContractError(
             field, f"must be >= {minimum}, got {value}")
+    if maximum is not None and value > maximum:
+        raise RequestContractError(
+            field, f"must be <= {maximum} (resource envelope), "
+                   f"got {value}")
     return value
 
 
@@ -122,6 +146,10 @@ def parse_needs(value):
         raise RequestContractError(
             "needs", "must be a non-empty list of monthly USD amounts; "
                      "omit the field entirely for the default year")
+    if len(value) > MAX_HORIZON_MONTHS:
+        raise RequestContractError(
+            "needs", f"horizon is {len(value)} months; limit is "
+                     f"{MAX_HORIZON_MONTHS} months (resource envelope)")
     return [finite_number(f"needs[{i}]", n, minimum=0.0,
                           exclusive_minimum=True)
             for i, n in enumerate(value)]
